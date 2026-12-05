@@ -180,7 +180,9 @@ const BUDGET_AREA = {
 const budgetOf = (name) => (BUDGET_AREA[AREA] && BUDGET_AREA[AREA][name]) || BUDGET[name] || null;
 const BUDGET = { environment: 500e3, streets: 500e3, city: 600e3, landmarksA: 400e3, landmarksB: 500e3, landmarksC: 500e3, landmarksD: 300e3, traffic: 400e3, props: 300e3, people: 200e3, wildlife: 100e3,
   // the North's landmark modules (M5, measured 2026-10-21: NorthFull 583 k incl. Dom Muruzi 241 k, Smolny 433 k, Kirochnaya 121 k, Suvorov 47 k, Oktyabrsky 27.5 k)
-  landmarksNorthFull: 600e3, landmarksSmolny: 450e3, landmarksKirochnaya: 130e3, landmarksSuvorov: 55e3,
+  // Full authored bookstore: 2,219,512 total, of which 1,745,354 is the new
+  // spatially batched building. Its stock/interior use 65/110 m authored ranges.
+  landmarksNorthFull: 2.56e6, landmarksSmolny: 450e3, landmarksKirochnaya: 130e3, landmarksSuvorov: 55e3,
   // Oktyabrsky: the STRIP's value (27,542 measured, + 10 %); the North builds 47,001 with the Kapodistrias monument, its apron and its trees and has its own entry in BUDGET_AREA above.
   // landmarksBelinskyNorth (M7 C-landmarks, measured 2026-10-23, + 20 %): the Church of Simeon and Anna 27,955
   landmarksOktyabrsky: 30.3e3, landmarksBelinskyNorth: 34e3,

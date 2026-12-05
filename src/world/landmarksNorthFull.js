@@ -149,10 +149,10 @@ function corridor(K){
   }
 }
 
-export function build(ctx){
+export async function build(ctx){
   const K=makeKit(ctx),root=new THREE.Group();root.name='landmarksNorthFull';
   K.svc={houses:[],entrances:[],monuments:[],photoSpots:[]};K.extraTris=0;
-  for(const [name,fn] of [['preobrazhensky',cathedral],['podpisnye',bookstore],['chernyshevskaya',metro],['corridor',corridor],['muruzi',muruzi]]){K.begin();fn(K);K.flush(root,'north-'+name);}
+  for(const [name,fn] of [['preobrazhensky',cathedral],['podpisnye',bookstore],['chernyshevskaya',metro],['corridor',corridor],['muruzi',muruzi]]){K.begin();await fn(K);K.flush(root,'north-'+name);}
   ctx.addStatic(root);
   // M7: the door points of every claimed building (lib/door-points.js: the facade's entrance nodes, else the city's parade-door rule) and the merge into the shared landmark services,
   // as the strip's modules do (landmarksD.js:41); the service also lists the instanced triangles of the knockable fence (extraTris) as it listed the merged one

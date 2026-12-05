@@ -1,5 +1,30 @@
 # Performance — what costs what, what was done, how to measure
 
+## 2026-12-05 — Full Podpisniye bookstore (17.11.0)
+
+Replaces the previous simplified shop with the owner's complete New Passage model: facade, roof, rear elevation, furnished halls, stairs and mezzanines. The optimized asset contains 1,745,354 triangles, 104,268,072 decoded bytes and 25,228,435 gzip transport bytes. It is split into 12 m cells, uses shared vertex-colour materials and static batching, and adds no simulation callbacks or lights. Stock has a 65 m authored range and interior fittings 110 m. Asset provenance and reproduction are in `assets/bookstore/README.md`.
+
+The control is 17.10.1 (`66f38389`) with its matching bakes. Both versions ran eight seconds of full throttle in Edge on the RTX 3090 Ti at 1280 × 720, Medium, with winter, traffic, pedestrians, shadows and ordinary baked regional loading enabled. GPU runs were serial, without profiling or mid-run screenshots. CDP memory was collected after the timed interval; it is a snapshot, not peak memory.
+
+| Route and version | Load (s) | Distance (m) | Frame mean / median / p95 / max (ms) | Frames >40 / >80 ms | Mean draws | JS heap / backing storage (MiB, CDP) |
+|---|---:|---:|---|---|---:|---|
+| Station/Nevsky control | 38.7 | 268 | 33.3 / 33.3 / 50.0 / 66.7 | 30 / 0 | 1388 | 555 / 1467 |
+| Station/Nevsky 17.11.0 | 40.0 | 268 | 30.9 / 33.3 / 50.0 / 83.3 | 22 / 1 | 1412 | 536 / 1201 |
+| Liteyny control | 32.0 | 166 | 22.4 / 16.7 / 33.4 / 116.7 | 9 / 2 | 1190 | 567 / 1510 |
+| Liteyny 17.11.0 | 39.7 | 169 | 31.1 / 33.3 / 50.0 / 216.6 | 26 / 6 | 1222 | 530 / 1503 |
+
+All four runs loaded and streamed with zero failures. Station/Nevsky endpoints match. The Liteyny cars stopped at slightly different positions among traffic (z = -386 and -389); this is a single pair, not an isolated GPU comparison. Local mean frame time increased by 8.7 ms and load time by 7.7 s. Both release means meet 33.3 ms, but the 50 ms p95 and the 217 ms Liteyny stall mean consistently smooth driving is not achieved. The new detailed geometry and the local stalls remain performance follow-up work; draw counts alone do not explain their cost, and no CPU/GPU attribution is claimed from these unprofiled runs.
+
+Reproduce each pair with `node tools/drive-bench.mjs --area palace --q medium --seconds 8 --start "<pose>" --json --diagnostics --out shots/podpisnye/<name>`: Station/Nevsky uses `498.2286,135.1625,76.0322`, Liteyny uses `-184,-220,1.86`. Local evidence is in `shots/podpisnye/before-*.json`, `after-*.json` and corresponding endpoint screenshots.
+
+A supplemental Palace-area drive at the Admiralty end used `--start "-2493.919,-687.663,-52.605"`. The harness placed the car at (-2478, -705); traffic collisions limited travel to 87 m. It loaded in 39.8 s, averaged 45.3 ms (median 33.4, p95 66.8, max 316.7), recorded 86 / 8 frames above 40 / 80 ms and 1,716 mean draws. CDP heap/backing storage were 527 / 1,150 MiB and regional failures were zero. There is no before measurement for this supplemental route, so it cannot establish a regression; its 22 FPS mean is below the project's 30 FPS target. Endpoint screenshots at both ends of the city were inspected.
+
+The separate real-page red-car control test passed entry, acceleration, nitro, steering, braking, exit and bridge traversal: `node tools/drive-test.mjs --area palace --q medium --start "498.2286,135.1625,76.0322" --nofuzz --out shots/podpisnye/driving-controls`.
+
+`tools/bookstore-test.mjs` verifies the 0.3 m radius / 1.7 m player capsule through the street entrance, grand stair, upper hall, fiction terrace and café mezzanine in both directions, plus solid display glazing. `tools/bookstore-browser-test.mjs` repeats circulation against the fully loaded Palace physics world: all routes passed, ordinary bakes were active and module errors were empty. Exterior, stair and furnished hall screenshots were inspected. The GLB validator reports no errors or warnings. The 21 live bake manifests are current; Palace, Smolny and Vladimirsky were rebuilt including navigation and roof captures.
+
+Area/registry, cross-place/indoor-zone, closure, import, landmark-claim, version/diagnostic and Pages asset checks passed. Markings passed. City-wide road audits still report unrelated furniture conflicts and surface gaps; this release does not claim a clean city-wide road audit. The final bookstore frontage surface audit (`--near "-205,-225,80" --max-fail 0`) and strict furniture audit at the same location both pass with zero failing rows/samples. The facade is set back 0.5 m to keep its projecting base clear of the service road.
+
 ## 2026-11-27 — Street metro vestibules (17.10.0)
 
 The comparison with 17.9.1 uses six summer views on the historic strip, the active Palace district and Avtovo. Both versions ran in Edge on the RTX 3090 Ti at 1280 × 720, Medium quality and a 62° field of view. The street approaches added no simulation callbacks to these three scenes. The station report records visible geometry, physics queries, render time by camera and six walks through the shipped entrances. [Station measurements and reproduction commands](research/metro-entrance-scene-check.md).

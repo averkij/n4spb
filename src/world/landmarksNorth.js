@@ -37,9 +37,9 @@ function corridor(K){
   }
 }
 
-export function build(ctx){
+export async function build(ctx){
   const K=makeKit(ctx),root=new THREE.Group();root.name='landmarksNorth';
   K.svc={houses:[],entrances:[],monuments:[],photoSpots:[]};
-  for(const [name,fn] of [['podpisnye',bookstore],['corridor',corridor]]){K.begin();fn(K);K.flush(root,'north-'+name);}
-  ctx.addStatic(root);ctx.services.landmarksNorth={triangles:K.tris,groups:GROUPS_LIST.map(g=>g.key)};
+  for(const [name,fn] of [['podpisnye',bookstore],['corridor',corridor]]){K.begin();await fn(K);K.flush(root,'north-'+name);}
+  ctx.addStatic(root);ctx.services.landmarksNorth={triangles:K.tris+(K.extraTris||0),groups:GROUPS_LIST.map(g=>g.key)};
 }

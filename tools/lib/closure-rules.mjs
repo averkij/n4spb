@@ -39,6 +39,9 @@ export const DYNAMIC_IMPORTS = {
  * A row whose literal is gone from its file is a hard error; so is an asset-looking literal without a row.
  */
 export const RUNTIME_ASSETS = {
+  'src/world/landmarksNorth/bookstore.js': {
+    '../../../assets/bookstore/podpisnye.glb.gz': { path: 'assets/bookstore/podpisnye.glb.gz', hash: true, why: 'full authored New Passage building and bookstore interior, losslessly gzip packed' },
+  },
   'src/world/landmarksC/klodt.js': {
     '../../../assets/sculptures/klodt-bronze.jpg': { path: 'assets/sculptures/klodt-bronze.jpg', hash: true, why: 'bronze detail of the four Anichkov groups' },
     '../../../assets/sculptures/klodt.glb': { path: 'assets/sculptures/klodt.glb', hash: true, why: 'four cast groups on Anichkov Bridge' },
@@ -89,6 +92,7 @@ export function isAllowedServed(rel) {
  * The count is exact, so a new fetch( in the same file fails the lint until somebody reads it.
  */
 export const RUNTIME_CALLS = {
+  'src/world/landmarksNorth/bookstore.js': { 'fetch(': { count: 1, why: 'hashed GLB, decompressed using the shared baked stream reader' } },
   'src/world/landmarksC/klodt.js': { 'fetch(': { count: 1, why: 'reads the bronze map URL hashed by RUNTIME_ASSETS for the Anichkov Bridge' } },
   'src/menu/loading-photos.js': { 'fetch(': {count:2,why:'destination sightseeing manifest and twenty Russian facts; presentation only, never scene geometry'} },
   'src/menu/menu.js': { 'fetch(': {count:1,why:'menu geography only'} },

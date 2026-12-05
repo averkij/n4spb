@@ -2,6 +2,7 @@
 
 Newest first. One line per version; rules in CLAUDE.md (Versioning).
 
+- **17.11.0** (2026-12-05, minor): Replace Podpisniye Izdaniya with the full authored New Passage facade and walkable bookstore, halls and mezzanines
 - **17.10.1** (2026-11-27, patch): Show Russian loading labels for metro landmarks on overlapping district pages
 - **17.10.0** (2026-11-27, minor): Rebuild street metro vestibules with station-specific Blender architecture, working doors, raised landings and descending underpasses
 - **17.9.1** (2026-11-27, patch): Restore the walkable paved approach at the Second Yelagin Bridge on the island bank
