@@ -70,7 +70,9 @@ export async function packBakedProducts(root, site, { registry = REGISTRY, minBy
       const tmp = brPath + '.tmp';
       try {
         await pipeline(createReadStream(src), createGunzip(), createBrotliCompress({ params: {
-          [constants.BROTLI_PARAM_QUALITY]: 6, [constants.BROTLI_PARAM_LGWIN]: 24,
+          // Leave room for complete landmark assets within the 1 GB Pages cap.
+          // Offline encoding is slower; decoded bytes and runtime format are exact.
+          [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_LGWIN]: 24,
         } }), createWriteStream(tmp));
         const brBytes = fs.statSync(tmp).size;
         if (brBytes >= fs.statSync(src).size - 65536) { fs.unlinkSync(tmp); continue; }

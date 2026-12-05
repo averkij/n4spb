@@ -1,5 +1,11 @@
 # Performance — what costs what, what was done, how to measure
 
+## 2026-12-05 — Hosting the full bookstore release (17.11.1)
+
+The first 17.11.0 deployment passed source verification and engine smoke tests but its assembled site was 1,016,139,626 bytes, above the 1,000,000,000-byte Pages budget. Raising deployment-only Brotli encoding quality from 6 to 9 reduces the complete local artifact to 970,419,697 bytes (6,332 files, all 21 live areas), leaving 29,580,303 bytes of headroom. It recodes 925 products and saves 333,550,944 bytes against their original gzip transport. The existing generated-data pack saves another 148,387,528 bytes across 1,092 modules / 43,756 exports.
+
+All decoded product bytes, geometry, simulation data and area revisions remain exact; no bookstore detail or territory was removed. The stronger offline encoding costs additional packaging time. Source simulation/render measurements from 17.11.0 below still apply; this patch makes no frame-loop changes and does not claim a browser speed improvement. The complete local package was assembled with `node tools/pages-assets.mjs --assemble`; Brotli round-trip/corruption coverage and the actual packaged-data and baked-product equality checks verify the deployment transformation.
+
 ## 2026-12-05 — Full Podpisniye bookstore (17.11.0)
 
 Replaces the previous simplified shop with the owner's complete New Passage model: facade, roof, rear elevation, furnished halls, stairs and mezzanines. The optimized asset contains 1,745,354 triangles, 104,268,072 decoded bytes and 25,228,435 gzip transport bytes. It is split into 12 m cells, uses shared vertex-colour materials and static batching, and adds no simulation callbacks or lights. Stock has a 65 m authored range and interior fittings 110 m. Asset provenance and reproduction are in `assets/bookstore/README.md`.
