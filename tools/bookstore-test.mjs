@@ -11,12 +11,17 @@ const S=ctx.services.podpisnye;
 if(process.argv.includes('--debug'))for(const v of [[34,8.5,6.978],[32.63,9.3,6.978],[32.63,10,6.8]]){const p=S.modelPoint(...v);console.log('surface',v,physics.surfaceAt(p[0],p[2],v[2],false,{}));}
 assert(S.triangles>100000,'the full source model is loaded');
 const routes={
-  entry:[[13.6,-1,.15],[13.6,1.08,.15],[15.4,1.08,.15],[15.4,3.8,.212],[17,4,.212]],
+  entry:[[13.6,-1,.15],[13.6,1.08,.15],[15.4,1.08,.15],[15.4,3.8,.212],[17,4.35,.212]],
   grand:[[15.7,4.08,.212],[13.08,4.08,.15],[13.08,7.62,1.48],[10.89,7.62,1.48],[10.89,2.68,2.92],[13.08,2.68,2.92],[13.08,6.4,4.15],[13.1,10.9,4.15],[16.9,10.9,4.177],[16.9,7.5,4.177]],
   hall2:[[13.1,10.9,4.15],[7.5,10.9,4.177]],
   fiction:[[15.39,9.5,.212],[15.39,11.96,1.32],[18,11.96,2.19]],
   cafe:[[31.63,9.4,4.178],[31.63,12.6,5.485],[32.63,12.6,5.485],[32.63,9.3,6.978],[34,8.5,6.978]],
   carriage:[[1.24,-1,0],[1.24,15.8,0]],
+  tillAisle:[[17.8,2.4,.212],[17.8,4.25,.212],[16.75,4.4,.212],[15.65,4.4,.212]],
+  spiral:[[14.97,3.98,4.178],...Array.from({length:81},(_,i)=>{
+    const t=i/80,a=Math.PI+5*Math.PI/3*(1-t);
+    return [15.58+.44*Math.cos(a),3.84+.44*Math.sin(a),4.178+3*t];
+  }),[15.14,4.3,7.178],[15.15,4.95,7.178],[15.2,7,7.178]],
 };
 let failures=0;
 for(const [name,route] of Object.entries(routes))for(const reverse of [false,true]){
@@ -43,6 +48,17 @@ for(const [name,route] of Object.entries(routes))for(const reverse of [false,tru
   if(maxError>.08||Math.abs(feet-path.at(-1)[2])>.25)failures++;
 }
 assert.equal(failures,0,'routes must be continuous and clear in both directions');
+for(const [name,x,z,y]of[
+  ['round till',16.75,3.82,.212],['upper checkout',16.55,7.87,4.178],
+  ['stationery checkout',6,8.52,.19],['lift front',25.58,7.56,4.178],
+  ['lift rear',27.42,7.56,4.178],['grand stair guard',12.03,5.5,.8],
+  ['mezzanine guard',18,9.68,2.19],['cafe stair guard',31.18,10.5,4.8],
+  ['spiral guard',16.319,3.84,5.55],
+  ['gallery glazing',16.56,7.5,7.178],['gallery end guard',16.2,5.75,7.178],
+]){
+  const p=S.modelPoint(x,z,y),q={x:p[0],z:p[2]};physics.resolve(q,.3,p[1],1.7);
+  assert(Math.hypot(q.x-p[0],q.z-p[2])>.08,`${name} must block the player`);
+}
 const glass=S.modelPoint(18,.3,.2),glassPose={x:glass[0],z:glass[2]};
 physics.resolve(glassPose,.3,glass[1],1.7);
 assert(Math.hypot(glassPose.x-glass[0],glassPose.z-glass[2])>.2,'display glazing must remain solid');
@@ -91,4 +107,4 @@ for(const reverse of [false,true])for(let i=0;i<=200;i++){
     assert(!contact||contact.depth<.08,'car clearance through southern passage: '+collider.bookstorePart);
   }
 }
-console.log('Bookstore: entry, halls, three main flights, both mezzanines, reverse routes and solid glazing passed.');
+console.log('Bookstore: entry, halls, mezzanines, spiral, till aisle, fixture guards and car passage passed.');

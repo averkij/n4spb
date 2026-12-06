@@ -31,6 +31,21 @@ details. The public shop, its stairs, fittings and floor heights are enlarged
 30%. This clears the original fiction-stair header without relocating it.
 The source file is never saved or modified.
 
+Fixture corrections (17.11.3): move the round ground-floor till 0.20 source
+metres left and 0.30 towards the street, reducing its footprint by 10%.
+Shorten the two longer fiction rows by 15% and move their centres 0.40 m
+back, opening the front cross aisle. Parented stock follows the furniture.
+The lift's centenary poster and its `100` lettering are omitted.
+
+Cashier collision follows the actual curved / U-shaped body faces, keeping
+staff openings clear. The lift enclosure is solid. Handrails produce short
+guard segments down to baluster height, including the grand stair, cafe,
+catwalks and spiral. The spiral has continuous annular support matching its
+footprint, a solid centre mast and a walkable upper gallery connection.
+The checkout gallery's glass screen and its two end guards also block falls.
+Its ascent and descent, the till cross aisle and fixture blocking are checked
+by both `bookstore-test.mjs` and the full-scene browser test.
+
 The complete 124 m source building is fitted to the mapped New Passage shell,
 with a 1.3 m inset at each end, closed by solid masonry returns. The facade
 setback is 1 m. The public frontage grows 30%; the unused facade continuation
@@ -59,7 +74,7 @@ and shelf/table footprints come from evaluated Blender geometry. Open risers
 have thin continuous support ramps with overlapping landing edges. Display
 windows remain solid; entry uses the model's side door inside the recess.
 
-The asset has 1,788,135 triangles, 107,708,444 decoded bytes and 26,156,750
+The asset has 1,786,328 triangles, 107,595,388 decoded bytes and 26,130,632
 transport bytes. Integrated measurements and remaining limitations are recorded
 in `docs/PERFORMANCE.md`. Any asset or collision change requires regenerating
 the affected area bakes, including navigation and the roof capture.

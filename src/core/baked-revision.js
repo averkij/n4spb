@@ -15,12 +15,12 @@ export const BAKED_REVISIONS = {
   moskovskaya: '30d5cfbd92c9f5110c9d',
   narvsky: '0b83eb3b066ba1f458a6',
   okrug65: '972b272739ba7e518408',
-  palace: 'aae6b5a8f77d1ed87b7e',
+  palace: '942b2d38e4917e1f1a6b',
   sampson: 'e78a40a7cb0be8227dc5',
   semyonovsky: 'abf4a2703c3bb75ba24b',
-  smolny: '0006b5de3692f6df94a8',
+  smolny: '293e821bcab28b38cd29',
   vasilyevsky: '2e4b5fd3145201bf2bca',
-  vladimirsky: '121ac6e97b189ba4f3c2',
+  vladimirsky: '61db948ff7b8ca54e8e7',
 };
 const AREA = typeof document !== 'undefined' ? document.documentElement?.dataset?.area : undefined;       // (Node tools stub a bare document: no documentElement there -> 'none')
 /** the revision of THIS page's area; 'none' for an unknown or parked area, which never matches a manifest */

@@ -12,6 +12,23 @@ OUT.mkdir(parents=True, exist_ok=True)
 scene = bpy.data.scenes[0]
 bpy.context.window.scene = scene
 
+# Keep the street-end cross aisle open around the round till. Transform whole
+# assemblies, including their parented stock, so rendering and collision agree.
+for obj in list(scene.objects):
+    name=obj.name.lower()
+    if name.startswith('centenary poster'):
+        bpy.data.objects.remove(obj,do_unlink=True)
+    elif name == 'round olive book and till island':
+        obj.location.x-=.20;obj.location.y-=.30
+        obj.scale.x*=.9;obj.scale.y*=.9
+    elif name.startswith('round till ribbon chandelier') and not obj.parent:
+        obj.location.x-=.20;obj.location.y-=.30
+    elif name in ['fiction double-sided row 2','fiction double-sided row 3']:
+        # Shorten the street end, retaining the rear cross aisle and shelf stock.
+        obj.scale.x*=.85
+        obj.location.y+=.40
+bpy.context.view_layer.update()
+
 # Game circulation uses a 30% larger public shop. Keep the 124 m street frontage:
 # only the unoccupied continuation beyond the shop absorbs the length difference.
 SCALE, PUBLIC_END, WIDTH = 1.3, 37.15, 124.0
@@ -169,7 +186,9 @@ for obj in list(scene.objects):
     hi = [max(v[i] for v in verts) for i in range(3)]
     # Keep authored structural solids and furniture, never loose stock/lettering.
     walk = any(s in name for s in ['floor', 'foundation', 'landing', 'crossover', 'deck', 'tread', 'stone flight', 'walking surface', 'seating beside stairwell', 'main seating', 'front fascia at stair']) and not any(s in name for s in ['door','sconce','book','skirting','notice','rail','cleat','binder','upright','backplate','frame','sign'])
-    solid = any(s in name for s in ['wall', 'partition', 'pier', 'jamb', 'lintel', 'reveal', 'lining', 'envelope', 'door head', 'foundation', 'floor', 'slab', 'landing','coursed smooth facing','marble surround','closed original timber leaves'])
+    solid = any(s in name for s in ['wall', 'partition', 'pier', 'jamb', 'lintel', 'reveal', 'lining', 'envelope', 'door head', 'foundation', 'floor', 'slab', 'landing','coursed smooth facing','marble surround','closed original timber leaves','red lift enclosure'])
+    counter = ('checkout' in name and ('tiled body' in name or name.endswith('core'))) or name == 'round olive book and till island'
+    solid = solid or counter
     walk = walk or name == 'grand staircase • dark notice landing'
     if obj.type == 'MESH' and ((len(obj.data.vertices) == 8 and (solid or walk)) or obj in furniture):
         # Derive bounds from evaluated vertices: cached Blender bound_box can
@@ -191,15 +210,37 @@ for obj in list(scene.objects):
             low, high = min(p.z for p in ps), max(p.z for p in ps)
             pair = max(((a,b) for a in ps for b in ps),key=lambda ab:(ab[0].x-ab[1].x)**2+(ab[0].y-ab[1].y)**2)
             a,b = pair
-            if high-low > .5 and math.hypot(a.x-b.x,a.y-b.y) > .25:
+            if high-low > .5 and math.hypot(a.x-b.x,a.y-b.y) > (.025 if counter else .25):
                 walls.append([*[round(v,5) for v in (a.x,a.y,b.x,b.y,low,high)]])
+    # Guard collision follows the authored handrail, extended down to its
+    # balusters. Short segments preserve headroom below sloping stair guards.
+    rail = 'handrail' in name or (name.startswith('staff gallery transition') and 'rail' in name and hi[2]/SCALE>7.5)
+    if rail:
+        paths=[]
+        if obj.type=='CURVE':
+            paths=[[matrix@p.co.xyz for p in spline.points] for spline in obj.data.splines]
+        elif obj.type=='MESH':
+            raw=[matrix@v.co for v in obj.data.vertices]
+            # Straight tube/steel members: average each end cap along the
+            # longest horizontal world axis, independent of local rotation.
+            axis=max((0,1),key=lambda k:max(p[k] for p in raw)-min(p[k] for p in raw))
+            low=min(p[axis] for p in raw);high=max(p[axis] for p in raw)
+            ends=[[p for p in raw if abs(p[axis]-bound)<.025]for bound in (low,high)]
+            if all(ends):paths=[[sum(end,Vector())/len(end)for end in ends]]
+        for path in paths:
+            for a,b in zip(path,path[1:]):
+                count=max(1,math.ceil((b-a).length/.22))
+                for i in range(count):
+                    p,q=game_point(a.lerp(b,i/count)),game_point(a.lerp(b,(i+1)/count))
+                    if math.hypot(p.x-q.x,p.y-q.y)<.001:continue
+                    walls.append([*[round(v,5)for v in (p.x,p.y,q.x,q.y,min(p.z,q.z)-.94*SCALE,max(p.z,q.z)+.025*SCALE)]])
     nm = matrix.to_3x3().inverted().transposed()
     for tri in mesh.loop_triangles:
         pts = [verts[i] for i in tri.vertices]
         normal = (pts[1]-pts[0]).cross(pts[2]-pts[0]).normalized()
         if normal.length_squared < .5:
             continue
-        if walk and obj.type == 'MESH' and abs(normal.z) > .95 and len(obj.data.vertices) != 8 and any(s in name for s in ['flight','tread','landing','deck','walking surface']):
+        if walk and obj.type == 'MESH' and abs(normal.z) > .95 and len(obj.data.vertices) != 8 and 'curved steel tread' not in name and any(s in name for s in ['flight','tread','landing','deck','walking surface']):
             tops.append([[round(v,5) for v in p] for p in pts])
         mat = mesh.materials[tri.material_index] if mesh.materials else None
         if stock and mat and 'print' in mat.name.lower():

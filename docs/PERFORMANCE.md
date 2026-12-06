@@ -1,5 +1,53 @@
 # Performance — what costs what, what was done, how to measure
 
+## 2026-12-06 — Podpisniye fixture collision and spiral access (17.11.3, local)
+
+Cashier bodies now export their curved / U-shaped boundaries, and the lift
+has a solid enclosure. Handrail paths produce height-bounded guard segments.
+The spiral uses 160 thin support triangles inside its authored annular footprint,
+a solid centre mast, and a continuous upper gallery connection. The gallery's
+front glass screen and two end guards also block falls. No frame callbacks,
+lights, materials or new render objects were added.
+
+The round till moves 0.20 source metres left and 0.30 towards the street,
+with a 10% smaller footprint. The two longer fiction rows are shortened 15%
+at their street ends; their stock follows the same transforms. The front
+cross aisle is verified with the normal 0.30 m radius / 1.70 m tall capsule.
+The centenary poster and its `100` label are removed. Source Blender SHA-256
+remains unchanged. The shipped model is 1,786,328 triangles / 107,595,388
+decoded bytes / 26,130,632 gzip bytes, slightly smaller than 17.11.2.
+
+`bookstore-test.mjs` verifies the original public and carriage routes, the new
+till aisle and the complete spiral ascent/descent, plus eleven fixture/guard
+blocking probes. `bookstore-browser-test.mjs` passes these against the complete
+Palace scene with normal bakes enabled and no module errors; sixteen screenshots
+include the user's exact viewpoint, stair entrance, upper landing and blank lift
+rear. Existing texture-painter and shader compiler warnings remain. GLB validation
+reports no errors or warnings. Evidence: `shots/podpisnye-fixtures/`.
+
+The normal-bake driving comparison uses the recorded 17.11.2 runs from the
+preceding local round and final 17.11.3 runs, Edge / RTX 3090 Ti, Medium,
+1280 x 720. Reproduce with `node tools/drive-bench.mjs --area palace --q medium
+--seconds 8 --start "<pose>" --json --diagnostics --out <path>`; station pose
+`498.2286,135.1625,76.0322`, Liteyny pose `-184,-220,1.86`. Timed GPU runs
+are serial, after all baking and visual checks have finished.
+
+| Route / build | Load s | Distance m | Mean / p50 / p95 / max ms | >40 / >80 ms frames | Draws | Heap / backing MiB |
+|---|---:|---:|---|---|---:|---:|
+| centre 17.11.2 | 34.1 | 267 | 26.2 / 16.8 / 50.0 / 100.0 | 19 / 2 | 1418 | 521 / 1273 |
+| liteyny 17.11.2 | 34.6 | 169 | 25.5 / 16.7 / 49.9 / 183.3 | 16 / 4 | 1233 | 552 / 1763 |
+| centre 17.11.3 | 36.8 | 268 | 30.6 / 33.3 / 50.0 / 83.3 | 18 / 2 | 1416 | 544 / 1676 |
+| liteyny 17.11.3 | 34.2 | 166 | 23.1 / 16.7 / 33.4 / 116.6 | 14 / 5 | 1244 | 556 / 1409 |
+
+All runs have zero regional failures. Traffic and streaming change the distance
+and retained memory; these single runs do not establish a speedup. Average
+frame time remains below 33.3 ms, but occasional stalls above 80 ms persist.
+The heap/backing figures are CDP post-drive snapshots, not peaks. The patch
+adds 736 net static collision records, spatially indexed by the existing
+8 m physics grid; it does not add a per-frame world scan. Palace, Smolny and
+Vladimirsky were rebaked; all 21 live manifests and diagnostic pages pass.
+
+
 ## 2026-12-06 — Podpisniye geometry and circulation fixes (17.11.2, local)
 
 The public shop and its fittings grow 30% in source metres. Removing the old

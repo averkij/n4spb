@@ -59,6 +59,27 @@ export async function bookstore(K) {
     collider.bookstorePart=name;
   }
   for(const tri of TOPS)ctx.physics.addWalkTriangle(tri.map(p=>point(...p)),.12);
+  // Continuous annular support for the spiral's open steel treads. Individual
+  // step faces catch a full-size capsule two risers ahead on this tight curve.
+  // Keep the drawn footprint and the open centre; the upper landing is exported.
+  for(let i=0;i<80;i++){
+    const ring=t=>{const a=Math.PI+5*Math.PI/3*(1-t),h=4.178+3*t;
+      return [.105,.765].map(r=>modelPoint(15.58+r*Math.cos(a),3.84+r*Math.sin(a),h));};
+    const a=ring(i/80),b=ring((i+1)/80);
+    ctx.physics.addWalkTriangle([a[0],a[1],b[1]],.045);
+    ctx.physics.addWalkTriangle([a[0],b[1],b[0]],.045);
+  }
+  const mast=modelPoint(15.58,3.84);
+  ctx.physics.addCylinder(mast[0],mast[2],.071*scale,4.178*scale,7.178*scale);
+  // The authored staff walkway is named as a wall, but is a horizontal deck.
+  const gallery=modelPoint((14.64+15.85)/2,(5.4+10.22)/2);
+  ctx.physics.addWalkBox(gallery[0],gallery[2],(15.85-14.64)*scale*sx,(10.22-5.4)*scale,f.rot,7.178*scale,7.058*scale);
+  // The glazed gallery above the checkout has a full-height front screen and
+  // short end guards, rather than objects named "handrail" in the source.
+  for(const [x0,z0,x1,z1,top]of[[16.56,5.75,16.56,10,8.86],[15.826,5.75,16.56,5.75,8.118],[15.826,10,16.56,10,8.118]]){
+    const a=modelPoint(x0,z0),b=modelPoint(x1,z1),dx=b[0]-a[0],dz=b[2]-a[2];
+    ctx.physics.addBox((a[0]+b[0])/2,(a[2]+b[2])/2,Math.hypot(dx,dz),.058*scale,Math.atan2(-dz,dx),7.178*scale,top*scale);
+  }
   // Open risers need a continuous support plane; otherwise a capsule drops
   // between the individual timber treads while descending.
   for(const [x0,z0,y0,x1,z1,y1,w] of [

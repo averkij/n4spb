@@ -14,7 +14,8 @@ function view(from,to){
 }
 const test=fs.readFileSync(new URL('./bookstore-test.mjs',import.meta.url),'utf8');
 const body=test.slice(test.indexOf('const routes='),test.indexOf('assert.equal(failures'));
-const probe=`(()=>{const physics=__ctx.physics,S=__ctx.services.podpisnye,Physics=physics.constructor,process={argv:[]};${body};if(failures)throw new Error(failures+' integrated bookstore routes failed');return {routes:'all public routes passed both directions',triangles:S.triangles,baked:!!__ctx.baked,errors:__errors};})()`;
+const fixtures=test.slice(test.indexOf('for(const [name,x,z,y]of'),test.indexOf('const glass='));
+const probe=`(()=>{const physics=__ctx.physics,S=__ctx.services.podpisnye,Physics=physics.constructor,process={argv:[]},assert=(ok,message)=>{if(!ok)throw new Error(message);};${body};if(failures)throw new Error(failures+' integrated bookstore routes failed');${fixtures};return {routes:'all public routes passed both directions; fixtures are solid',triangles:S.triangles,baked:!!__ctx.baked,errors:__errors};})()`;
 const cams=[
   '-197.3,3.8,-205.1,85.8,-7.8',
   view([11.95,-7,4.5],[11.95,0,4.7]),
@@ -27,8 +28,13 @@ const cams=[
   view([34,8.5,8.29],[31,8.5,8.1]),
   [...S.modelPoint(8.4313,3.5893,.174),357.2,3],
   [...S.modelPoint(13.9918,10.9563,4.177),370.5,-33.9],
+  '-205.2,1.8,-227.9,-43.3,-13.2',
+  view([17.8,4.4,1.52],[16.75,3.1,1]),
+  view([17.3,5,5.49],[15.58,3.84,5.8]),
+  view([15.2,5.2,8.48],[15.58,3.84,6.6]),
+  view([29,7.56,5.49],[26.5,7.56,5.8]),
 ].map((c,i)=>Array.isArray(c)?[c[0],c[1]+1.7,...c.slice(2)].join(','):c).join(';');
 if(process.argv.includes('--cameras')){console.log(cams);process.exit(0);}
 const preview=process.argv.includes('--preview');
-const result=spawnSync(process.execPath,['tools/shot.mjs','--area','palace',...(preview?['--only','landmarksNorthFull']:['--load','--play']),'--q','medium','--cams',cams,'--eval',probe,'--out','shots/podpisnye-fixes/'+(preview?'preview':'integrated')],{stdio:'inherit'});
+const result=spawnSync(process.execPath,['tools/shot.mjs','--area','palace',...(preview?['--only','landmarksNorthFull']:['--load','--play']),'--q','medium','--cams',cams,'--eval',probe,'--out','shots/podpisnye-fixtures/'+(preview?'preview':'integrated')],{stdio:'inherit'});
 process.exit(result.status??1);
