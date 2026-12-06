@@ -1,5 +1,19 @@
 # Performance — what costs what, what was done, how to measure
 
+## 2026-12-06 — Pages small-product packing (17.12.1)
+
+The 17.12.0 deployment assembled to 1,010,165,411 bytes and correctly stopped
+at the unchanged 1,000,000,000-byte Pages budget. Apply the existing lossless
+Brotli transport to gzip products from 64,000 bytes instead of 250,000, accepting
+savings above 4,096 bytes instead of 65,536. This only changes deployment output:
+source assets, model detail, bake revisions and decompressed payloads stay exact.
+The packer still verifies every decoded payload and records transport hashes.
+
+The regression fixture now includes an 80 KiB product with a repeated 40 KiB
+block, exercising both former exclusion gates. Default packing, original-byte
+preservation, decoded SHA-256, corruption rejection and the mobile WASM worker
+checks pass. All 21 source bakes remain fresh; no geometry rebuild is required.
+
 ## 2026-12-06 — Walkable Dom Knigi / Singer House (17.12.0, local review)
 
 The owner's Blender reconstruction replaces the solid procedural Singer landmark

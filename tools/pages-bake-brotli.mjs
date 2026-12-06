@@ -14,9 +14,10 @@ export const MANIFEST_PATH = 'vendor/pages-bake-manifest.json';
 export const CODEC_PATH = 'src/core/baked-codec.js';
 export const DECODER_PATH = 'vendor/pages-bake-brotli.js';
 export const WASM_PATH = 'vendor/brotli-dec-wasm/brotli_dec_wasm_bg.wasm';
-// Sub-250 kB gzip products rarely clear the 64 KiB saving gate. Lowering the
-// previous 1 MB cutoff leaves room for additional mapped areas on Pages.
-export const MIN_BYTES = 250_000;
+// Small regional products add up across the city. Keep even modest lossless
+// savings so complete landmark interiors fit within the unchanged Pages cap.
+export const MIN_BYTES = 64_000;
+export const MIN_SAVING = 4096;
 const sha = b => createHash('sha256').update(b).digest('hex');
 const hashFile = p => sha(fs.readFileSync(p));
 const inside = (site, rel) => {
@@ -75,7 +76,7 @@ export async function packBakedProducts(root, site, { registry = REGISTRY, minBy
           [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_LGWIN]: 24,
         } }), createWriteStream(tmp));
         const brBytes = fs.statSync(tmp).size;
-        if (brBytes >= fs.statSync(src).size - 65536) { fs.unlinkSync(tmp); continue; }
+        if (brBytes >= fs.statSync(src).size - MIN_SAVING) { fs.unlinkSync(tmp); continue; }
         const a = await rawDigest(src, 'gz'), b = await rawDigest(tmp, 'br');
         assert.deepEqual(b, a, `${row.id}/${name}: decoded payload differs`);
         assert.equal(a.bytes, manifest.sizes[name].raw, `${row.id}/${name}: raw length`);

@@ -33,6 +33,16 @@ try {
   put(path.join(dir, rel), gz); put(path.join(site, rel), gz);
   const manifest = { format: 1, scheme: 2, area: 'alpha', revision: 'abcdef', files: { field: path.basename(rel) },
     sizes: { field: { raw: raw.length, gzip: gz.length } }, sha256: { field: hash(gz) } };
+  // Two identical 40 KiB blocks exceed gzip's window, but fit Brotli's.
+  // This real small-product case was excluded by both former packing gates.
+  const block = Buffer.concat(pool.slice(0, 10));
+  const smallRaw = Buffer.from(encodeBaked({ payload: new Uint8Array(Buffer.concat([block, block])) }));
+  const smallGz = gzipSync(smallRaw, { level: 6 }), smallRel = 'assets/baked/alpha/small.abcdef.bin.gz';
+  assert(smallGz.length >= 64000 && smallGz.length < 250000);
+  put(path.join(dir, smallRel), smallGz); put(path.join(site, smallRel), smallGz);
+  manifest.files.small = path.basename(smallRel);
+  manifest.sizes.small = { raw: smallRaw.length, gzip: smallGz.length };
+  manifest.sha256.small = hash(smallGz);
   put(path.join(dir, 'assets/baked/alpha/manifest.json'), JSON.stringify(manifest));
   put(path.join(site, 'assets/baked/alpha/manifest.json'), JSON.stringify(manifest));
   const codec = fs.readFileSync(path.join(repo, 'src/core/baked-codec.js'));
@@ -40,12 +50,15 @@ try {
   for (const p of ['vendor/pages-bake-brotli.js', 'vendor/brotli-dec-wasm/decoder.js', 'vendor/brotli-dec-wasm/brotli_dec_wasm_bg.wasm', 'vendor/fflate/fflate.module.js', 'src/core/baked-worker-trace.js', 'src/core/baked-gzip-js.js'])
     put(path.join(site, p), fs.readFileSync(path.join(repo, p)));
   const registry = { alpha: { id: 'alpha', bake: 'baked/alpha/' } };
-  const result = await packBakedProducts(dir, site, { registry, minBytes: 0 });
-  assert.equal(result.products, 1); assert(result.saved > 65536);
-  assert.equal((await verifyBakedProducts(dir, site)).products, 1);
+  const result = await packBakedProducts(dir, site, { registry });
+  assert.equal(result.products, 2); assert(result.saved > 65536);
+  assert.equal((await verifyBakedProducts(dir, site)).products, 2);
   assert.equal(fs.readFileSync(path.join(dir, rel)).compare(gz), 0, 'canonical gzip untouched');
   assert.equal(fs.readFileSync(path.join(site, 'src/core/baked-codec.js'), 'utf8'), patchedCodec(codec.toString('utf8')));
   const record = JSON.parse(fs.readFileSync(path.join(site, MANIFEST_PATH)));
+  const small = record.entries.find(e => e.name === 'small');
+  assert(small.sourceBytes - small.outputBytes > 4096 && small.sourceBytes - small.outputBytes < 65536);
+  assert.equal(small.rawSHA256, hash(smallRaw));
   assert.equal(record.entries[0].rawSHA256, hash(raw));
   const output = path.join(site, record.entries[0].output), good = fs.readFileSync(output);
   // Exercise the same WASM streaming helper used by the deployment worker.
@@ -83,8 +96,8 @@ try {
   fs.appendFileSync(output, Buffer.from([0]));
   await assert.rejects(verifyBakedProducts(dir, site), /sha256|integrity|Expected values to be strictly equal/);
   fs.writeFileSync(output, good);
-  assert.equal((await verifyBakedProducts(dir, site)).products, 1);
-  console.log(`PASS Brotli bake pack: ${gz.length} -> ${gz.length - result.saved} bytes; provenance, payload, and corruption checks`);
+  assert.equal((await verifyBakedProducts(dir, site)).products, 2);
+  console.log(`PASS Brotli bake pack: ${result.saved} bytes saved; small products, provenance, payload, and corruption checks`);
 } finally {
   assert(path.resolve(dir).startsWith(path.resolve(os.tmpdir()) + path.sep) && path.basename(dir).startsWith('n4spb-brotli-pack-'));
   fs.rmSync(dir, { recursive: true, force: true });
