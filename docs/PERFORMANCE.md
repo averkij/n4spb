@@ -1,5 +1,63 @@
 # Performance — what costs what, what was done, how to measure
 
+## 2026-12-06 — Podpisniye geometry and circulation fixes (17.11.2, local)
+
+The public shop and its fittings grow 30% in source metres. Removing the old
+depth compression makes the shop 18.135 m deep; its unused facade continuation
+absorbs the longer public frontage. The total street frontage stays fixed.
+Solid party-wall returns close the shell-fit gaps. Recess cores, closed arch
+returns and correctly facing vault surfaces stop interior light leaking
+through the facade. The roof no longer cuts through the decorative arch.
+Entrance walls are collidable, the stone flights meet their walls, and the
+upper hall threshold no longer shares a plane with its parquet.
+
+The asset contains 1,788,135 triangles, 107,708,444 decoded bytes and
+26,156,750 gzip bytes (about 3.7% more transport than 17.11.1). Static batching,
+12 m export cells and the existing detail ranges remain; no frame callbacks
+or local lights were added. The original Blender file's SHA-256 is unchanged.
+The southern carriage passage has a real rear opening. Its covered road is
+extended and the courtyard road begins outside the expanded building.
+
+`tools/bookstore-test.mjs` verifies all public routes and the carriage passage
+in both directions with the real capsule solver, plus the driving solver's
+1.8 × 4.4 m footprint. Ray probes check the recess joints, archivolts and
+springing returns. The new road mouth is checked in all five overlapping
+data copies. The GLB validator reports no errors or warnings. The local
+surface and strict furniture audits (`--near "-205,-225,80"`) pass with zero
+failing samples/rows. The surface audit also passes around the entire building
+(`--near "-205,-266,85"`); Palace's strict marking audit passes.
+
+The performance comparison uses 17.11.1 (`48fc0080`) and the local 17.11.2
+build, ordinary Palace bakes, Medium, Edge on the RTX 3090 Ti at 1280 × 720.
+Each drive uses eight seconds of throttle, with traffic and regional streaming.
+Timed GPU runs are serial; validation, screenshots and export run outside
+those intervals. Reproduce with `node tools/drive-bench.mjs --area palace
+--q medium --seconds 8 --start "<pose>" --json --diagnostics --out <path>`.
+Start poses are `498.2286,135.1625,76.0322` (station) and `-184,-220,1.86`
+(Liteyny). Evidence is under `shots/podpisnye-fixes/`.
+
+| Route / build | Load (s) | Distance (m) | Mean / p50 / p95 / max (ms) | Frames >40 / >80 ms | Mean draws |
+|---|---:|---:|---|---|---:|
+| Station control | 42.2 | 269 | 36.2 / 33.3 / 66.6 / 83.4 | 51 / 5 | 1411 |
+| Station repaired model | 34.1 | 267 | 26.2 / 16.8 / 50.0 / 100.0 | 19 / 2 | 1418 |
+| Liteyny control | 45.5 | 171 | 30.6 / 33.3 / 50.0 / 133.2 | 24 / 4 | 1217 |
+| Liteyny repaired model | 34.6 | 169 | 25.5 / 16.7 / 49.9 / 183.3 | 16 / 4 | 1233 |
+
+All runs had zero regional failures. These single runs include traffic and
+startup variability; no speedup is attributed to the geometry fixes. The
+50 ms tail and 183 ms local stall remain. CDP heap/backing storage snapshots
+were 524/1311 → 521/1273 MiB at the station and 534/1795 → 552/1763 MiB on
+Liteyny; these are post-drive snapshots, not peaks. Timings preceded the last adjustment
+of the two party-wall returns (24 triangles, unchanged mesh/material counts).
+That final overlap and its LOD transform were checked visually and with the
+walking/vehicle collision probes; the affected bakes were regenerated again.
+
+The normal-loading browser check passes every public route in both directions
+with bakes active and no module errors. Eleven views cover the facade, original
+gap position, entry, arch, stairs and furnished halls. The depth-buffer probe
+at the two reported interior locations returns 0 and 1 noisy pixels, down from
+313 pixels at the upper parquet/threshold overlap before its repair.
+
 ## 2026-12-05 — Hosting the full bookstore release (17.11.1)
 
 The first 17.11.0 deployment passed source verification and engine smoke tests but its assembled site was 1,016,139,626 bytes, above the 1,000,000,000-byte Pages budget. Raising deployment-only Brotli encoding quality from 6 to 9 reduces the complete local artifact to 970,419,697 bytes (6,332 files, all 21 live areas), leaving 29,580,303 bytes of headroom. It recodes 925 products and saves 333,550,944 bytes against their original gzip transport. The existing generated-data pack saves another 148,387,528 bytes across 1,092 modules / 43,756 exports.

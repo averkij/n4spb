@@ -2,7 +2,7 @@
 Exports the authored scene, without studio scenery, to material-batched GLB.
 The source .blend is read-only. Units are metres; Blender XYZ -> glTF XZ-Y.
 """
-import bpy, math, json, struct
+import bpy, bmesh, math, json, struct
 from pathlib import Path
 from mathutils import Vector
 
@@ -11,6 +11,117 @@ OUT = ROOT / 'assets/bookstore'
 OUT.mkdir(parents=True, exist_ok=True)
 scene = bpy.data.scenes[0]
 bpy.context.window.scene = scene
+
+# Game circulation uses a 30% larger public shop. Keep the 124 m street frontage:
+# only the unoccupied continuation beyond the shop absorbs the length difference.
+SCALE, PUBLIC_END, WIDTH = 1.3, 37.15, 124.0
+def game_point(p):
+    x = p.x*SCALE if p.x <= PUBLIC_END else PUBLIC_END*SCALE + (p.x-PUBLIC_END)*(WIDTH-PUBLIC_END*SCALE)/(WIDTH-PUBLIC_END)
+    return Vector((x,p.y*SCALE,p.z*SCALE))
+
+def backing_box(name, bounds, material, collection):
+    x0,x1,y0,y1,z0,z1=bounds
+    verts=[(x,y,z) for z in (z0,z1) for y in (y0,y1) for x in (x0,x1)]
+    data=bpy.data.meshes.new(name)
+    data.from_pydata(verts,[],[(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)])
+    obj=bpy.data.objects.new(name,data);collection.objects.link(obj);data.materials.append(material)
+    return obj
+
+for obj in list(scene.objects):
+    if obj.type != 'MESH': continue
+    name=obj.name.lower()
+    if name.startswith('hall 1 side entrance') and 'flush threshold' in name:
+        # This sill and the oak boards were exactly coplanar at 4.178 m.
+        obj.location.z-=.016
+    if name=='standing seam roof deck':
+        material=obj.data.materials[0];coll=obj.users_collection[0]
+        backing_box('Roof deck behind portal arches',[.12,123.88,.86,13.85,9.6,9.77],material,coll)
+        for a,b in [(.12,9.55),(14.35,109.65),(114.45,123.88)]:
+            backing_box('Roof front deck between portal arches',[a,b,.15,.86,9.6,9.77],material,coll)
+        for a,b in [(9.55,14.35),(109.65,114.45)]:
+            backing_box('Portal roof upstand wall',[a,b,.86,.90,9.6,10.15],material,coll)
+        bpy.data.objects.remove(obj,do_unlink=True)
+        continue
+    if name.startswith('folded zinc seam'):
+        x=sum((obj.matrix_world@v.co).x for v in obj.data.vertices)/len(obj.data.vertices)
+        if 9.55<x<14.35 or 109.65<x<114.45:
+            inv=obj.matrix_world.inverted()
+            for v in obj.data.vertices:
+                p=obj.matrix_world@v.co
+                if p.y<.86:p.y=.86;v.co=inv@p
+    # Courses remain visibly jointed, with a continuous masonry core behind
+    # them. The core follows every authored box, including the side-door void.
+    if name.startswith('coursed smooth facing inside the portal recess'):
+        for i in range(0,len(obj.data.vertices),8):
+            ps=[obj.matrix_world@v.co for v in obj.data.vertices[i:i+8]]
+            lo=[min(p[k] for p in ps) for k in range(3)];hi=[max(p[k] for p in ps) for k in range(3)]
+            axis=min((0,1),key=lambda k:hi[k]-lo[k])
+            for k in range(3):
+                inset=.028 if k==axis else -.010
+                lo[k]+=inset;hi[k]-=inset
+            backing_box('Portal masonry core wall', [lo[0],hi[0],lo[1],hi[1],lo[2],hi[2]],obj.data.materials[0],obj.users_collection[0])
+    if name.startswith('concentric recessed stone archivolts'):
+        # Source ring normals point into the masonry. Face the street and add
+        # thickness behind that face, so carved coffers are not buried.
+        bm=bmesh.new();bm.from_mesh(obj.data);bm.normal_update()
+        if sum(f.normal.y for f in bm.faces)>0:bmesh.ops.reverse_faces(bm,faces=list(bm.faces))
+        bm.to_mesh(obj.data);bm.free()
+        mod=obj.modifiers.new('Closed stone vault thickness','SOLIDIFY');mod.thickness=.045;mod.offset=-1
+        # Close the springing returns between the receding arch and the jamb.
+        # The source has an open edge here, exposing the red stair hall.
+        ps=[obj.matrix_world@v.co for v in obj.data.vertices]
+        cx=(min(p.x for p in ps)+max(p.x for p in ps))/2
+        courses=[(2.25,-.051),(2.20,.12),(1.97,.53),(1.91,.57),(1.69,.63),(1.64,.662),(1.29,.70),(1.23,.735),(1.10,.785),(1.10,.96),(2.52,.96),(2.52,-.051)]
+        for side in (-1,1):
+            outline=[(cx+side*x,y) for x,y in courses]
+            n=len(outline)
+            data=bpy.data.meshes.new('Arch springing return')
+            data.from_pydata([(x,y,z) for z in (7.10,7.145) for x,y in outline],[],[tuple(reversed(range(n))),tuple(range(n,2*n))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)])
+            core=bpy.data.objects.new('Arch springing return',data);obj.users_collection[0].objects.link(core);data.materials.append(obj.data.materials[0])
+            bm=bmesh.new();bm.from_mesh(data);bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(data);bm.free()
+        if cx<20:
+            backing_box('Entrance upper recess masonry wall',[cx+1.216,cx+2.24,.845,.96,2.60,4.13],obj.data.materials[0],obj.users_collection[0])
+    # Close the authored 27–32 cm lateral gaps beside the stone flights.
+    if name.startswith('grand staircase') and 'stone flight' in name:
+        for v in obj.data.vertices:
+            if ('first' in name or 'third' in name) and v.co.x>14.1:v.co.x=14.465
+            if 'second' in name and v.co.x<9.9:v.co.x=9.545
+    # Thin floor inlays must survive quantization and the city's depth buffer.
+    if any(s in name for s in ['cream rings and blue diamonds','black unglazed tiles and dashed cream inset']):
+        obj.location.z+=.012
+    # Blender renders back faces by default; WebGL does not. Repair closed
+    # structural components, without changing deliberately open window panes.
+    if any(s in name for s in ['wall','facing','arch','pier','flight','floor','slab','foundation']):
+        bm=bmesh.new();bm.from_mesh(obj.data)
+        if bm.edges and all(e.is_manifold for e in bm.edges):
+            bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(obj.data)
+        bm.free()
+# Preserve the mapped southern carriage route through the enlarged shell.
+# Open the source's closed grille/window infill and give it a real rear mouth.
+for obj in list(scene.objects):
+    if obj.type != 'MESH': continue
+    name=obj.name.lower()
+    ps=[obj.matrix_world@v.co for v in obj.data.vertices]
+    if not ps:continue
+    lo=[min(p[k] for p in ps) for k in range(3)];hi=[max(p[k] for p in ps) for k in range(3)]
+    if lo[0]>=-.1 and hi[0]<=2.25 and hi[1]<.6 and lo[2]<3.78 and hi[2]>.2:
+        # Connected mesh parts are separate panes, bars and frame members.
+        bm=bmesh.new();bm.from_mesh(obj.data);unseen=set(bm.verts)
+        while unseen:
+            todo=[unseen.pop()];part=set(todo)
+            while todo:
+                for e in todo.pop().link_edges:
+                    for v in e.verts:
+                        if v in unseen:unseen.remove(v);part.add(v);todo.append(v)
+            if max((obj.matrix_world@v.co).z for v in part)<3.83:
+                bmesh.ops.delete(bm,geom=list(part),context='VERTS')
+        bm.to_mesh(obj.data);bm.free()
+    if name.startswith('courtyard') and len(ps)==8 and lo[0]<2.2 and hi[0]>.28 and lo[2]<3.7 and hi[1]>13.6:
+        x0,x1,y0,y1,z0,z1=lo[0],hi[0],lo[1],hi[1],lo[2],hi[2]
+        for a,b,c,d in [(x0,min(.28,x1),z0,z1),(max(2.2,x0),x1,z0,z1),(max(x0,.28),min(x1,2.2),z0,min(.174,z1)),(max(x0,.28),min(x1,2.2),max(3.7,z0),z1)]:
+            if b>a and d>c:backing_box('Carriage passage rear masonry wall',[a,b,y0,y1,c,d],obj.data.materials[0],obj.users_collection[0])
+        bpy.data.objects.remove(obj,do_unlink=True)
+
 deps = bpy.context.evaluated_depsgraph_get()
 buckets, boxes, tops, walls = {}, [], [], []
 stats = {'objects': 0, 'triangles': 0}
@@ -23,10 +134,6 @@ for c in bpy.data.collections:
 # Set evaluation options once; changing the dependency graph per mesh rebuilds
 # thousands of unrelated meshes in this linked-scene source.
 for obj in list(scene.objects):
-    # Move the low entrance header toward the approach, so the 1.7 m game
-    # capsule clears it before rising onto the fiction terrace's first tread.
-    if obj.name in {'Green stair opening timber lintel','Straight ground-floor café gallery • front fascia at stair'}:
-        obj.location.y -= .45
     for mod in obj.modifiers:
         if mod.type in {'BEVEL', 'WEIGHTED_NORMAL'}:
             mod.show_viewport = False
@@ -55,14 +162,14 @@ for obj in list(scene.objects):
     if not mesh:
         continue
     matrix = obj.matrix_world
-    verts = [matrix @ v.co for v in mesh.vertices]
+    verts = [game_point(matrix @ v.co) for v in mesh.vertices]
     if not verts:
         ev.to_mesh_clear(); continue
     lo = [min(v[i] for v in verts) for i in range(3)]
     hi = [max(v[i] for v in verts) for i in range(3)]
     # Keep authored structural solids and furniture, never loose stock/lettering.
     walk = any(s in name for s in ['floor', 'foundation', 'landing', 'crossover', 'deck', 'tread', 'stone flight', 'walking surface', 'seating beside stairwell', 'main seating', 'front fascia at stair']) and not any(s in name for s in ['door','sconce','book','skirting','notice','rail','cleat','binder','upright','backplate','frame','sign'])
-    solid = any(s in name for s in ['wall', 'partition', 'pier', 'jamb', 'lintel', 'reveal', 'lining', 'envelope', 'door head', 'foundation', 'floor', 'slab', 'landing'])
+    solid = any(s in name for s in ['wall', 'partition', 'pier', 'jamb', 'lintel', 'reveal', 'lining', 'envelope', 'door head', 'foundation', 'floor', 'slab', 'landing','coursed smooth facing','marble surround','closed original timber leaves'])
     walk = walk or name == 'grand staircase • dark notice landing'
     if obj.type == 'MESH' and ((len(obj.data.vertices) == 8 and (solid or walk)) or obj in furniture):
         # Derive bounds from evaluated vertices: cached Blender bound_box can

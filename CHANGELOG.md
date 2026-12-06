@@ -2,6 +2,7 @@
 
 Newest first. One line per version; rules in CLAUDE.md (Versioning).
 
+- **17.11.2** (2026-12-06, patch): Fix Podpisniye scale, entrance masonry, facade seams, stair joins and courtyard passage
 - **17.11.1** (2026-12-05, patch): Fit the full bookstore release within Pages hosting limits with stronger lossless bake transport compression
 - **17.11.0** (2026-12-05, minor): Replace Podpisniye Izdaniya with the full authored New Passage facade and walkable bookstore, halls and mezzanines
 - **17.10.1** (2026-11-27, patch): Show Russian loading labels for metro landmarks on overlapping district pages

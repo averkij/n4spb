@@ -27,15 +27,30 @@ the existing baked stream decompressor and Three.js GLTFLoader.
 
 Export adjustments: simplify text curve resolution and tiny bevels; omit
 subpixel spine printing; retain book bodies, fixture colours and architectural
-details. The low fiction-stair header moves 45 cm toward its approach to clear
-the game's 1.7 m player. The source file is never saved or modified.
+details. The public shop, its stairs, fittings and floor heights are enlarged
+30%. This clears the original fiction-stair header without relocating it.
+The source file is never saved or modified.
 
 The complete 124 m source building is fitted to the mapped New Passage shell,
-with a 1.3 m inset at each end, a 0.5 m facade setback to clear the service-road
-edge, and an 11.7 m depth. This adapts the source's
-estimated building depth to the existing OSM footprint without overlapping its
-neighbours. Floor heights retain the source metres. Both area module entries
-use the same asset, frame, indoor zone and collision data.
+with a 1.3 m inset at each end, closed by solid masonry returns. The facade
+setback is 1 m. The public frontage grows 30%; the unused facade continuation
+absorbs that length so neighbouring addresses stay fixed. The previous depth
+compression is removed: depth is now 18.135 m and floor heights are
+0.2756 / 5.4301 / 9.0714 m. Both area module entries use the same asset,
+frame, indoor zone and collision data.
+
+Recess courses have recessed masonry cores, the archivolts have thickness and
+closed springing returns, and the roof is notched behind the two arches.
+Entrance walls and closed historic door leaves are collidable. Stone stair
+flights meet their side walls. Floor inlays and the upper hall threshold have
+separate elevations to prevent depth fighting after quantization.
+
+The southern carriage passage has open front infill and a rear masonry mouth.
+Its courtyard service-way endpoint is moved beyond the enlarged rear facade;
+the matching covered way is extended to it. Both way records are kept in sync
+in the strip, North, Palace, Vladimirsky and Admiralty data copies. The
+bookstore test checks the complete passage with a walking capsule and a
+1.8 m wide car clearance envelope in both directions.
 
 Geometry is split into 12 m cells and submitted through `ctx.addStatic`.
 Stock uses a 65 m authored range, interior fittings 110 m and the shell 1200 m.
@@ -44,7 +59,7 @@ and shelf/table footprints come from evaluated Blender geometry. Open risers
 have thin continuous support ramps with overlapping landing edges. Display
 windows remain solid; entry uses the model's side door inside the recess.
 
-The asset has 1,745,354 triangles, 104,268,072 decoded bytes and 25,228,435
-transport bytes. Final integrated measurements and limitations are recorded
+The asset has 1,788,135 triangles, 107,708,444 decoded bytes and 26,156,750
+transport bytes. Integrated measurements and remaining limitations are recorded
 in `docs/PERFORMANCE.md`. Any asset or collision change requires regenerating
 the affected area bakes, including navigation and the roof capture.
