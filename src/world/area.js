@@ -8,6 +8,7 @@
 // ============================================================================
 import { GROUPS_LIST as G_E } from './landmarksE/groups.js';
 import { GROUPS_LIST as G_F } from './landmarksF/groups.js';
+export { GROUND_HOLES } from './landmarksF/singer-frame.js';
 import { GROUPS_LIST as G_G } from './landmarksG/groups.js';
 import { GROUPS_LIST as G_H } from './landmarksH/groups.js';
 import { GROUPS_LIST as G_I } from './landmarksI/groups.js';

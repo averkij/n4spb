@@ -9,5 +9,5 @@ export const GROUPS_LIST = [
       'n318501546', 'n318501570', 'w1216771449', 'w1216771450', 'w1216771451'], at: [-1469, -285], note: 'garden outline + fence w115318448, flower beds = the monument plazas w1216771447 / w1216771448' },
   { key: 'voronikhin', name: 'Воронихинский сквер', nameEn: 'Voronikhin garden (fence with granite pylons, 1809 fountain)', ids: [], osm: ['r2050448', 'w151672020', 'n2306201359', 'w830700577', 'w830715013'], at: [-1573, -227],
     note: 'park r2050448, Voronikhin fence w151672020, Thomon fountain n2306201359, the low fences at the west portico' },
-  { key: 'singer-house', name: 'Дом Зингера (Дом книги)', nameEn: 'Singer House (Dom Knigi), Nevsky 28', ids: ['w102305449'], osm: [], at: [-1422, -380], note: 'Art Nouveau 1902-04, glass globe tower; w827660971 is the tower cone part' },
+  { key: 'singer-house', name: 'Дом Зингера (Дом книги)', nameEn: 'Singer House (Dom Knigi), Nevsky 28', ids: ['w102305449'], osm: [], at: [-1422, -380], note: 'Authored complete Art Nouveau exterior and globe; walkable basement, two retail floors and RENÉ café. w827660971 is the tower cone part.' },
 ];

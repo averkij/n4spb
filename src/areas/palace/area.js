@@ -13,6 +13,7 @@ import { GROUPS_LIST as G_BELINSKY_NORTH } from '../../world/landmarksBelinskyNo
 import { GROUPS_LIST as G_MARS } from '../../world/landmarksMars/groups.js';
 import { GROUPS_LIST as G_E } from '../../world/landmarksE/groups.js';
 import { GROUPS_LIST as G_F } from '../../world/landmarksF/groups.js';
+export { GROUND_HOLES } from '../../world/landmarksF/singer-frame.js';
 import { GROUPS_LIST as G_G } from '../../world/landmarksG/groups.js';
 import { GROUPS_LIST as G_I } from '../../world/landmarksI/groups.js';
 import { GROUPS_LIST as G_K } from '../../world/landmarksK/groups.js';

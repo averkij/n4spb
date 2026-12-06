@@ -1,5 +1,16 @@
 # Areas: one page per scene
 
+**17.12.0 — Dom Knigi / Singer House (local review).** Palace and Admiralty
+now share the complete authored Nevsky 28 model: both street elevations,
+lantern and globe, the furnished ground floor and stained-glass court,
+second-floor galleries, RENÉ café and basement shop. The corner vestibule is
+open; both upstairs staircases and both basement descents are walkable. The
+source's upper office floors remain exterior massing and its Otis lifts remain
+decorative, with solid doors. No territory boundaries or street routes change.
+The source stays at metre scale; two registered ground holes open the basement
+stairs in both areas and the parked strip. See
+[the asset notes](../assets/bookstore/README.md) for reproduction and checks.
+
 **Финляндский**, planning-map district **64**, badge **F**, is live as
 **finlyandsky.html**. Its 56 territory rectangles cover 16.4736 km², with
 Finland Station and Lenin Square, Kresty, the Visitation church, railway

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { gzipSync,gunzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 const input=process.argv[2];
-if(!input)throw new Error('usage: node tools/pack-bookstore.mjs <optimized.glb>');
+if(!input)throw new Error('usage: node tools/pack-bookstore.mjs <optimized.glb> [clean.glb] [output.glb.gz; default assets/bookstore/podpisnye.glb.gz]');
 // Quantization can collapse subpixel triangles. Remove those indices and
 // sanitize unused zero normals left by degenerate source faces before shipping.
 const file=fs.readFileSync(input),jsonLength=file.readUInt32LE(12);
@@ -30,7 +30,7 @@ raw.writeUInt32LE(0x46546c67,0);raw.writeUInt32LE(2,4);raw.writeUInt32LE(raw.len
 const b=20+json.length+padding.length;raw.writeUInt32LE(binary.length,b);raw.writeUInt32LE(0x004e4942,b+4);binary.copy(raw,b+8);
 const compressed=gzipSync(raw,{level:9});
 assert.deepEqual(gunzipSync(compressed),raw);
-fs.writeFileSync(new URL('../assets/bookstore/podpisnye.glb.gz',import.meta.url),compressed);
+fs.writeFileSync(process.argv[4]||new URL('../assets/bookstore/podpisnye.glb.gz',import.meta.url),compressed);
 console.log(`Bookstore GLB: ${raw.length} bytes decoded, ${compressed.length} bytes shipped; lossless round trip verified`);
 console.log(`Removed ${removed} collapsed triangles; repaired ${normals} unused zero normals`);
 if(process.argv[3])fs.writeFileSync(process.argv[3],raw);

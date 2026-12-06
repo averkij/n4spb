@@ -2,6 +2,7 @@
 
 Newest first. One line per version; rules in CLAUDE.md (Versioning).
 
+- **17.12.0** (2026-12-06, minor): Add the complete Singer House exterior and walkable Dom Knigi bookstore, basement, stairways and RENE cafe
 - **17.11.3** (2026-12-06, patch): Fix bookstore fixture collisions, spiral stair access and ground-floor circulation
 - **17.11.2** (2026-12-06, patch): Fix Podpisniye scale, entrance masonry, facade seams, stair joins and courtyard passage
 - **17.11.1** (2026-12-05, patch): Fit the full bookstore release within Pages hosting limits with stronger lossless bake transport compression

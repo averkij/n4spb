@@ -1,5 +1,52 @@
 # Performance — what costs what, what was done, how to measure
 
+## 2026-12-06 — Walkable Dom Knigi / Singer House (17.12.0, local review)
+
+The owner's Blender reconstruction replaces the solid procedural Singer landmark
+in both Palace and Admiralty: complete elevations and crown, three furnished
+retail levels, stained-glass court and RENÉ café. Metre scale is preserved.
+Two terrain cuts, seven thin stair supports and geometry-derived fixture / wall
+colliders make all three levels reachable. The historic lifts remain decorative;
+upper non-retail floors remain exterior massing. Mirrors have no live reflection.
+
+The asset contains 2,905,492 triangles, 135,644,620 decoded bytes and 38,597,870
+gzip bytes, with embedded book jackets, upholstery and sampled floor tiles.
+177 source meshes use 10 m export cells, shared toon materials and the ordinary
+static batching path. Stock / interior / shell ranges are 60 / 100 / 1,200 m.
+Basement content uses the shop's underground visibility zone. There are no new
+per-frame callbacks, world scans or shadow lights. Source Blender SHA-256 remains
+unchanged; reproduction and scope are in `assets/bookstore/README.md`.
+
+`singer-test.mjs` verifies routes in both directions, fixture blocking and eight
+capsule-clear connections across the three levels. `singer-browser-test.mjs`
+passes against the full city's colliders and ordinary baked boot, including actual
+player W-input ascent/descent, with no module errors. Seventeen integrated views
+cover the entrance, exterior and crown, gallery, stairs, basement, café and the
+real Kazan Cathedral through its windows. Existing texture-painter and shader
+compiler warnings remain. Optimized GLB validation has zero errors and warnings.
+Both affected areas were rebaked; all 21 live manifests and diagnostic pages pass.
+
+Before / after driving uses Edge / RTX 3090 Ti, Medium, 1280 × 720, normal bakes,
+serial GPU runs and no concurrent CPU audits. Reproduce with
+`node tools/drive-bench.mjs --area palace --q medium --seconds 8 --start "<pose>"
+--json --diagnostics --out <prefix>`; station pose `498.2286,135.1625,76.0322`,
+Nevsky beside Singer pose `-1370,-310,75`. Evidence is in `shots/singer/`.
+
+| Route / build | Load s | Distance m | Mean / p50 / p95 / max ms | >40 / >80 ms frames | Draws | Heap / backing MiB |
+|---|---:|---:|---|---|---:|---:|
+| centre 17.11.3 | 40.3 | 266 | 24.0 / 16.7 / 33.4 / 66.9 | 7 / 0 | 1418 | 532 / 1152 |
+| Nevsky 17.11.3 | 33.3 | 121 | 32.3 / 33.3 / 50.1 / 250.1 | 37 / 5 | 1415 | 549 / 1249 |
+| centre 17.12.0 | 35.2 | 266 | 24.3 / 16.8 / 33.4 / 66.6 | 7 / 0 | 1422 | 556 / 2242 |
+| Nevsky 17.12.0 | 35.6 | 115 | 31.9 / 33.3 / 50.1 / 250.2 | 29 / 6 | 1534 | 450 / 1002 |
+
+All runs have zero regional failures. Traffic changes the Nevsky distance and
+final speed (49 versus 37 km/h); these single runs do not establish a speedup.
+Nearby draw calls rise about 8%, while average frame time remains below 33.3 ms.
+Stalls up to 250 ms persist. CDP heap / backing figures are post-drive snapshots,
+not peaks or forced-GC retained sizes: backing storage varies substantially,
+including a 1.09 GiB increase in the centre snapshot. The detailed model adds
+loading and memory cost; mobile performance has not been measured in this round.
+
 ## 2026-12-06 — Podpisniye fixture collision and spiral access (17.11.3, local)
 
 Cashier bodies now export their curved / U-shaped boundaries, and the lift

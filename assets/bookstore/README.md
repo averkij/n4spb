@@ -1,4 +1,54 @@
-# Podpisniye Izdaniya / New Passage
+# Bookstore reconstructions
+
+## Dom Knigi / Singer House — 17.12.0
+
+Owner's source:
+`D:/git2/agi-fun-tests/107_bookstore_central/Dom Knigi - Singer House.blend`,
+SHA-256 `c28ef6b2d260b7dc8881a66ff2dab99deea1a380eca1091fb22583f4d479b6b5`.
+The source is read-only. Its Nevsky and canal elevations, globe and sculptures,
+three furnished public levels, stained-glass court, Otis fronts and RENÉ café
+replace the former solid procedural landmark. The upper non-retail floors
+remain exterior massing, as in the source; the historic lifts are decorative.
+
+The source's 53.04 × 29.376 m main envelope stays at metre scale, rotated onto
+OSM w102305449. Ground threshold is +0.18 m, basement −3.22 m and upper floor
++5.28 m. Both live area owners (Palace and Admiralty) share this exact frame.
+Two matching terrain cuts open the basement stairs. Seven thin ramp supports
+follow the authored treads while preserving the stacked eastern flights.
+Cabinets, separate cashier bodies, table tops, café seats, glazing, lift doors,
+masonry and guardrails have collision. Open aisles are never filled by room boxes.
+
+Stock and interior detail have 60 / 100 m ranges; exterior geometry has a finite
+1,200 m range. All meshes enter the existing static batching and outline paths.
+Basement meshes carry the underground zone tag and are revealed within the shop.
+No per-frame landmark callbacks or extra shadow lights are added.
+
+The jacket atlas and original floral upholstery are embedded. Historic floor
+patterns are sampled from the source's procedural tile parameters into repeating
+256 px textures. Glass café windows show the actual city, not the source's
+photographic backdrop. Studio scenery, lights, cameras and minute bevels are
+omitted. Mirrors retain their authored silver finish without planar reflections.
+
+```powershell
+& F:/Blender_5.2/blender.exe -b 'D:/git2/agi-fun-tests/107_bookstore_central/Dom Knigi - Singer House.blend' --python-exit-code 1 --python tools/export-singer.py
+npx --yes @gltf-transform/cli@4.5.1 weld assets/bookstore/singer.glb "$env:TEMP/singer-weld.glb"
+npx --yes @gltf-transform/cli@4.5.1 quantize "$env:TEMP/singer-weld.glb" "$env:TEMP/singer-quant.glb" --quantize-position 16 --quantize-normal 10 --quantize-color 8
+node tools/pack-bookstore.mjs "$env:TEMP/singer-quant.glb" "$env:TEMP/singer-clean.glb" assets/bookstore/singer.glb.gz
+npx --yes @gltf-transform/cli@4.5.1 validate "$env:TEMP/singer-clean.glb"
+node tools/singer-test.mjs
+node tools/singer-browser-test.mjs
+```
+
+Only `singer.glb.gz` ships, with all imagery embedded and no decoder download.
+It contains 2,905,492 triangles, 135,644,620 decoded bytes and 38,597,870 gzip
+bytes. The optimized GLB passes validation with zero errors and warnings.
+The generated `singer-collision.js` is reproducible with the same exporter;
+append `-- --collision-only` for a faster collision-only iteration.
+`singer-test.mjs` verifies ascent/descent, solid fixtures and connections across
+all three furnished levels. The browser test repeats these checks with the
+complete city's colliders after a normal baked boot and captures 17 viewpoints.
+
+## Podpisniye Izdaniya / New Passage
 
 The owner's full Blender reconstruction from
 `D:/git2/agi-fun-tests/107_bookstore_podpisniye/Podpisniye Izdaniya.blend`:
