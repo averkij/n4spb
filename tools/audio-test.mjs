@@ -94,7 +94,7 @@ for (const [n, who] of used) {
   const unknownWarned = warnings.slice(before).some((w) => /unknown/.test(w));
   check(!unknownWarned && (known || /gull|footstep/.test(n)), `name '${n}' (${who.trim()}) exists`);
 }
-for (const n of ['crow', 'raven', 'magpie', 'wings', 'dogBark', 'busBrake', 'carDoor', 'doorOpen', 'doorClose', 'bikeBell', 'carHorn', 'gull']) check(names.oneShots.includes(n), `one-shot '${n}' is defined`);
+for (const n of ['crow', 'raven', 'wings', 'dogBark', 'busBrake', 'carDoor', 'doorOpen', 'doorClose', 'bikeBell', 'carHorn', 'gull']) check(names.oneShots.includes(n), `one-shot '${n}' is defined`);
 {
   const doorContext=new MockContext(),doorAudio=createAudio({context:doorContext,ambience:false,hrtf:false});
   const position={x:3,y:1,z:4};
@@ -117,8 +117,25 @@ for (const n of ['crow', 'raven', 'magpie', 'wings', 'dogBark', 'busBrake', 'car
 }
 {
   const before = audio.stats.voices, sources = ac.sources.length, warns = warnings.length;
-  check(audio.play('clank', { volume: 4 }) === null && audio.stats.voices === before && ac.sources.length === sources && warnings.length === warns,
-    'removed construction sound creates no voice, source or warning');
+  for (const name of ['clank', 'magpie']) {
+    check(audio.play(name, { volume: 4 }) === null && audio.stats.voices === before && ac.sources.length === sources && warnings.length === warns,
+      `removed rattle '${name}' creates no voice, source or warning`);
+  }
+}
+{
+  const hallContext = new MockContext(), hallAudio = createAudio({ context: hallContext });
+  hallAudio.loop('boatHum', { position: { x: -1405, y: -2, z: -393 } });
+  hallAudio.start();
+  for (const amount of [0, 1, 0]) {
+    world.indoor = { amount, zone: { id: 'singer-bookshop' } };
+    for (let i = 0; i < 80; i++) {
+      hallContext.currentTime += 0.05;
+      hallAudio.update(camera(-1415.6, 6, -393.3), 0.05);
+    }
+  }
+  delete world.indoor;
+  check(hallContext.sources.some(source => source.loop), 'street and shop ambience still use continuous beds');
+  check(!hallContext.counts.osc, 'street, shop and nearby boat ambience create no pulsing or beating oscillators');
 }
 for (const n of ['city', 'wind', 'birds', 'traffic', 'lake', 'fountain']) check(names.loops.includes(n), `loop '${n}' is defined`);
 for (const n of ['trainRun', 'trainBrake', 'announce', 'boatHorn', 'doorChime']) { const b = warnings.length; audio.play(n, { position: { x: 0, y: 1, z: 0 } }); audio.loop(n).stop(); check(warnings.length === b, `Moscow name '${n}' is accepted silently`); }
@@ -126,7 +143,7 @@ for (const n of ['trainRun', 'trainBrake', 'announce', 'boatHorn', 'doorChime'])
 // ---------------------------------------------------------------- 3. warm all buffers
 let guard = 0; while (audio.stats.pending > 0 && guard++ < 4000) audio.update(camera(L.HERO.x, 1.52, L.HERO.z), 0.016);
 check(audio.stats.pending === 0, 'all prewarm buffers synthesised (' + audio.stats.buffers + ' buffers)');
-for (const k of ['crow', 'raven', 'magpie', 'wings', 'dogBark', 'clank', 'busBrake', 'carDoor']) audio.play(k, { position: { x: -150, y: 1.5, z: 100 }, volume: 1 });
+for (const k of ['crow', 'raven', 'wings', 'dogBark', 'busBrake', 'carDoor']) audio.play(k, { position: { x: -150, y: 1.5, z: 100 }, volume: 1 });
 for (let i = 0; i < 5; i++) { ac.currentTime += 0.05; audio.update(camera(L.HERO.x, 1.52, L.HERO.z), 0.05); }
 let bad = 0, silent = 0, loud = 0;
 for (const b of ac.buffers) {
@@ -148,7 +165,7 @@ function frame() {
   ac.currentTime += dt; t += dt; ac.tick();
   const t0 = performance.now(); audio.update(camera(lx, ly, lz, yaw), dt); updMs += performance.now() - t0; updN++;
   if (Math.floor(t * 2) !== Math.floor((t - dt) * 2)) {          // a one-shot every half second, around the listener
-    const names1 = ['crow', 'raven', 'magpie', 'wings', 'dogBark', 'clank', 'busBrake', 'carDoor', 'carHorn', 'bikeBell', 'gull', 'doorOpen', 'doorClose'];
+    const names1 = ['crow', 'raven', 'wings', 'dogBark', 'busBrake', 'carDoor', 'carHorn', 'bikeBell', 'gull', 'doorOpen', 'doorClose'];
     audio.play(names1[shots++ % names1.length], { position: { x: lx + 6, y: 2, z: lz - 5 }, volume: 0.8 });
   }
 }

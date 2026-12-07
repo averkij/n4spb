@@ -22,13 +22,13 @@
 // Sound names   (metres / seconds; "ref" = distance at which a positional sound has its nominal level, inverse-distance falloff beyond it; "range" = not started /
 //                silent beyond it, fading over its last 60 %)
 //   ambient loops — start() runs loop(name, {volume: 1}) for 'city', 'wind', 'birds', 'traffic', 'lake', 'cafe', 'crowd', 'indoor'
-//     'city'      the hum of a stone-canyon city: soft rumble, a faint 100 Hz substation tone, an activity haze (quieter at night); rare far events: a dog in a yard, a far horn.
+//     'city'      the hum of a stone-canyon city: soft rumble and an activity haze (quieter at night); rare far events: a dog in a yard, a far horn.
 //                 Fades out indoors (AMB.out)                                                                                                    [ambient]
 //     'wind'      a soft summer breeze along the avenue (hiss + leaf rustle of the limes); follows the visual gust (window.__ctx.shared.uGust) when present   [ambient]
-//     'birds'     the ambient bird layer: sparrows, great tits, pigeons cooing, far hooded crows, a rare far magpie, swifts screaming high overhead at golden hour only, gulls over
+//     'birds'     the ambient bird layer: sparrows, great tits, pigeons cooing, far hooded crows, swifts screaming high overhead at golden hour only, gulls over
 //                 the water (their rate follows waterProx(); a far one now and then anywhere). Events are placed around the listener on the audio clock (seeded PRNG); off indoors.
 //                 The near birds are voiced by the wildlife module from their real positions.                                                     [ambient]
-//     'traffic'   road roar bed (engine rumble + tyre roar + hiss) with slow platoon swells and baked stereo pass-bys (cars, a trolleybus whine, a delivery van). Ambient: its
+//     'traffic'   road roar bed (engine rumble + tyre roar + hiss) with slow platoon swells and baked stereo pass-bys (cars and a trolleybus). Ambient: its
 //                 level follows the distance to the roads beside the listener (window.__ctx.L.roadsNear within 110 m: Nevsky loud, a side street 0.4-0.6, a courtyard faint),
 //                 drops at night and fades indoors. With `position` a point source (ref 15, range 400; no pass-bys).
 //     'lake'      the water of the city: soft lapping against the granite quay wall + droplets; ambient, follows the distance to the water (window.__ctx.services.environment.shoreDist:
@@ -42,9 +42,9 @@
 //                 a rare soft two-note chime; station hall / mall: a soft hall murmur; vestibules: a bit of both. Weighted by window.__ctx.indoor.amount; asleep outdoors  [ambient]
 //   positional loops (opts.position: Vector3 | () => Vector3; without it they play unspatialised)
 //     'fountain'  falling water + droplets of a fountain (landmarksA); ref 6, range 140
-//     'boatHum'   the idle diesel hum + burble of a tourist boat on the Fontanka (wildlife module: one per boat, position follows boats[i].state(t)); ref 10, range 150
+//     'boatHum'   the low rumble and water wash of a tourist boat (wildlife module: one per boat, position follows boats[i].state(t)); ref 10, range 150
 //   one-shots      audio.play(name, { position, volume, pan })  (no position = flat, e.g. UI)
-//     'crow'  'raven'  'magpie'   caws / croaks / rattle of the birds of the wildlife module (the hooded crow is 'crow')   ref 8-14, range 260
+//     'crow'  'raven'   caws / croaks of the birds of the wildlife module (the hooded crow is 'crow')   ref 8-14, range 260
 //     'gull'      one of three gull cries (black-headed gulls of the Fontanka)                        ref 10, range 380
 //     'chime0' 'chime1' 'chime'   a soft two-note hall chime (metro platforms), calm, never an alarm                ref 6,  range 120
 //     'duck'      a mallard hen's "quack-quack-quack"                                                  ref 8,  range 160
@@ -336,16 +336,6 @@ function raven(sr, r, v) {
   const br = nseg(sr, x.length / sr, r, ['bp', 1100, 0.5]); mixIn(x, br, sr, 0, 0.05);
   filt(x, sr, 'lp', 3000, 0.7); fadeEdges(x, sr, 0.002, 0.06); return norm(x, 0.78);
 }
-function magpie(sr, r, v) {                // magpie rattle "chak-chak-chak-chak-chak": 5-8 harsh pulses at ~10 Hz around 1.5-3 kHz
-  const n = 5 + (v % 4), P = r.range(0.085, 0.105), x = arr(sr, n * P + 0.14), f0 = r.range(540, 640);
-  for (let k = 0; k < n; k++) {
-    const t0 = 0.02 + k * P * r.range(0.94, 1.06), fk = f0 * (1 - 0.1 * k / n);
-    addFormant(x, sr, t0, 0.06, (u) => fk * (1.1 - 0.25 * u), (u) => sm(u / 0.1) * (1 - sm((u - 0.4) / 0.6)) * (1 - 0.5 * (0.5 + 0.5 * Math.sin(TAU * 230 * u * 0.06))),
-      (f) => Math.exp(-(((f - 2000) / 700) ** 2)) + 0.6 * Math.exp(-(((f - 3200) / 800) ** 2)) + 0.1 * Math.exp(-(((f - 900) / 400) ** 2)) + 0.03, 6000);
-    burst(x, sr, r, t0, 0.035, 'bp', 2400, 0.7, 0.25, 0.012);
-  }
-  filt(x, sr, 'hp', 500, 0.7); fadeEdges(x, sr, 0.002, 0.05); return norm(x, 0.75);
-}
 function wingClap(sr, r, v) {              // a pigeon take-off: 8-10 wing claps, quickening and fading, over a dry flutter
   const n = 8 + (v % 3), x = arr(sr, 1.4); let t = 0.02, gap = 0.11;
   for (let k = 0; k < n; k++) {
@@ -417,13 +407,12 @@ const CARS = [
   { v: 11, D: 9, T: 4.8, f0: 66, dir: 1, kind: 'car' },      // Lada / Kia / Hyundai 4-cylinder in the Nevsky traffic, ~2000 rpm
   { v: 16, D: 12, T: 3.9, f0: 82, dir: -1, kind: 'car' },
   { v: 9, D: 10, T: 5.8, f0: 96, dir: 1, kind: 'cng' },      // trolleybus (ZiU / Trolza): a smooth, quiet electric whine, no engine knock
-  { v: 12, D: 8, T: 4.0, f0: 44, dir: -1, kind: 'van' },     // delivery van: a rattling diesel
 ];
 function carPass(sr, r, k) {
   const c = CARS[k % CARS.length], n = Math.round(c.T * sr), mono = new Float32Array(n), pan = new Float32Array(n);
   const rum = nseg(sr, c.T, r, ['lp', 260, 0.6]), roar = nseg(sr, c.T, r, ['bp', 1500, 0.55]), hiss = nseg(sr, c.T, r, ['hp', 3500, 0.6]);
-  const W = c.kind === 'cng' ? 18 : c.kind === 'van' ? 16 : 9, wt = [];
-  for (let h = 1; h <= W; h++) wt.push(c.kind === 'cng' ? 1 / Math.pow(h, 0.95) : c.kind === 'van' ? (1 / Math.pow(h, 0.75)) * (h % 2 ? 1 : 1.15) : (1 / Math.pow(h, 1.0)) * (h === 2 ? 1.5 : 1));
+  const W = c.kind === 'cng' ? 18 : 9, wt = [];
+  for (let h = 1; h <= W; h++) wt.push(c.kind === 'cng' ? 1 / Math.pow(h, 0.95) : (h === 2 ? 1.5 : 1) / h);
   const roll = (c.v / 15) ** 2; let ph = r();
   for (let i = 0; i < n; i++) {
     const t = i / sr, x = c.dir * c.v * (t - c.T / 2), d = Math.max(3, Math.hypot(x, c.D));
@@ -431,8 +420,7 @@ function carPass(sr, r, k) {
     const dop = 343 / (343 + vr), g = Math.min(2.2, 8 / d);
     ph += (c.f0 * (1 + 0.07 * (t / c.T) + 0.02 * Math.sin(TAU * 0.9 * t)) * dop) / sr;
     let s = 0; for (let h = 1; h <= W; h++) s += wt[h - 1] * sinT(ph * h);
-    if (c.kind === 'van') s *= 0.75 + 0.25 * sinT(ph * 0.5 + 0.1);   // diesel knock: every other firing is heavier
-    mono[i] = g * (0.34 * s + 0.55 * rum[i] * (c.kind === 'van' ? 1.3 : c.kind === 'cng' ? 1.1 : 1) + 0.16 * roll * roar[i] + 0.05 * roll * hiss[i]);
+    mono[i] = g * (0.34 * s + 0.55 * rum[i] * (c.kind === 'cng' ? 1.1 : 1) + 0.16 * roll * roar[i] + 0.05 * roll * hiss[i]);
     pan[i] = clamp(x / d, -1, 1);
   }
   filt(mono, sr, 'lp', (tt) => { const x = c.dir * c.v * (tt - c.T / 2), d = Math.max(3, Math.hypot(x, c.D)); return clamp(15000 / (1 + d / 22), 2600, 15000); }, 0.6);
@@ -531,7 +519,6 @@ function synthKey(key, sr) {
   if ((m = /^coo(\d)$/.exec(key))) return pigeon(sr, r, +m[1] % 2);
   if ((m = /^crow(\d)$/.exec(key))) return crow(sr, r, +m[1]);
   if ((m = /^raven(\d)$/.exec(key))) return raven(sr, r, +m[1]);
-  if ((m = /^mag(\d)$/.exec(key))) return magpie(sr, r, +m[1]);
   if ((m = /^wing(\d)$/.exec(key))) return wingClap(sr, r, +m[1]);
   if ((m = /^dog(\d)$/.exec(key))) return dogBark(sr, r, +m[1]);
   if ((m = /^stp_(\w+)_(\d)$/.exec(key))) return footstep(sr, r, m[1]);
@@ -572,7 +559,7 @@ export function createAudio(options = {}) {
   const CAP = { sfx: 16, bird: 5, amb: 4 };
   const HRTF_VOICES = 8;                                   // one-shots using HRTF at once (the rest: equal-power)
   const BIRD_LEVEL = 0.0625;                             // all bird layers: 1/8 of the previous half-volume mix, including wings and reverb
-  const SILENT = new Set(['clank', 'footstep', 'footsteps', 'step', 'crossingBell', 'cafeMusic', 'catMeow', 'sparrow', 'vendingDrop', 'departMelody', 'town', 'trainRun', 'trainBrake', 'doorChime', 'announce', 'boatHorn']); // removed on purpose: accepted and ignored
+  const SILENT = new Set(['clank', 'magpie', 'footstep', 'footsteps', 'step', 'crossingBell', 'cafeMusic', 'catMeow', 'sparrow', 'vendingDrop', 'departMelody', 'town', 'trainRun', 'trainBrake', 'doorChime', 'announce', 'boatHorn']); // removed on purpose: accepted and ignored
 
   const warnOnce = (k, ...a) => { if (warned.has(k)) return; warned.add(k); try { console.warn('[audio]', ...a); } catch (e) { /* */ } };
   const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -580,7 +567,6 @@ export function createAudio(options = {}) {
   // ------------------------------------------------------------ node helpers
   const G = (v = 1) => { const g = ac.createGain(); g.gain.value = v; return g; };
   const BQ = (type, f, q = 0.707, db = 0) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (db) b.gain.value = db; return b; };
-  const OSC = (type, f) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; return o; };
   function NOISE(kind, t) { const s = ac.createBufferSource(); s.buffer = buf(kind); s.loop = true; s.start(Math.max(ac.currentTime, t === undefined ? 0 : t), R() * s.buffer.duration * 0.9); return s; }
   /** smooth control-rate parameter tracking (skips negligible changes) */
   function set(param, v, tc, now) {
@@ -706,7 +692,6 @@ export function createAudio(options = {}) {
     carHorn: { ref: 12, range: 320, gain: 0.42, wet: 'hi', buf: ['horn0', 'horn1', 'horn2'], jitter: 0.03 },
     crow: { ref: 8, range: 260, gain: 0.5 * BIRD_LEVEL, wet: 'hi', buf: ['crow0', 'crow1'], jitter: 0.05 },
     raven: { ref: 10, range: 300, gain: 0.55 * BIRD_LEVEL, wet: 'hi', buf: ['raven0', 'raven1', 'raven2'], jitter: 0.04 },
-    magpie: { ref: 8, range: 220, gain: 0.45 * BIRD_LEVEL, wet: 'hi', buf: ['mag0', 'mag1', 'mag2', 'mag3'], jitter: 0.05 },
     wings: { ref: 6, range: 120, gain: 0.5 * BIRD_LEVEL, wet: 'lo', buf: ['wing0', 'wing1', 'wing2'], jitter: 0.04 },
     dogBark: { ref: 8, range: 160, gain: 0.5, wet: 'hi', buf: ['dog0', 'dog1', 'dog2'], jitter: 0.06 },
     busBrake: { ref: 8, range: 200, gain: 0.45, wet: 'lo', buf: ['bbrake'], jitter: 0.03 },
@@ -717,7 +702,7 @@ export function createAudio(options = {}) {
   SFX.chime1 = { ref: 6, range: 120, gain: 0.5, wet: 'lo', buf: ['chime1'], jitter: 0 };
   SFX.chime = { ref: 6, range: 120, gain: 0.5, wet: 'lo', buf: ['chime0', 'chime1'], jitter: 0 };
   SFX.busDoorOpen = SFX.doorOpen; SFX.busDoorClose = SFX.doorClose;
-  const OUTDOOR_ONLY = new Set(['gull', 'duck', 'crow', 'raven', 'magpie', 'wings', 'dogBark', 'clank', 'carHorn', 'busBrake', 'bikeBell']);   // dropped while the listener is indoors / underground
+  const OUTDOOR_ONLY = new Set(['gull', 'duck', 'crow', 'raven', 'wings', 'dogBark', 'carHorn', 'busBrake', 'bikeBell']);   // dropped while the listener is indoors / underground
   SFX.bicycleBell = SFX.bikeBell;      // alias for callers written against the reference engine
   function play(name, o) {
     try {
@@ -974,12 +959,12 @@ export function createAudio(options = {}) {
     }
   }
 
-  // ---- birds: the ambient layer (sparrows, tits, pigeons, far hooded crows, a rare far magpie, swifts screaming overhead at golden hour only, gulls over the water: their rate follows
+  // ---- birds: the ambient layer (sparrows, tits, pigeons, far hooded crows, swifts screaming overhead at golden hour only, gulls over the water: their rate follows
   //      waterProx(), a far one now and then elsewhere). Off indoors. The birds near the player are voiced by the wildlife module from their real positions
   //      (audio.play('crow' | 'gull' | 'duck' | 'wings', { position })).
   function buildBirds(I, now) {
     const wet = I.send(N.wetAmb, 0.5);
-    const st = { sp: now + R.range(0.6, 2.2), tt: now + R.range(8, 18), pg: now + R.range(6, 14), cr: now + R.range(8, 22), mg: now + R.range(60, 150), sw: now + R.range(3, 10), gl: now + R.range(4, 12) };
+    const st = { sp: now + R.range(0.6, 2.2), tt: now + R.range(8, 18), pg: now + R.range(6, 14), cr: now + R.range(8, 22), sw: now + R.range(3, 10), gl: now + R.range(4, 12) };
     const spawn = (key, t, pos, ref, gain, rate) => { const v = voice('bird', { pos, dist: distTo(pos), gain: gain * BIRD_LEVEL, ref, bus: I.in, wet }); if (v) vSrc(v, key, t, 1, rate); };
     I.tick = (t, dt, _d, aud) => {
       for (const k of Object.keys(st)) if (st[k] < t - 1) st[k] = t + 0.4 + (k === 'sp' ? 0 : 3);
@@ -994,7 +979,6 @@ export function createAudio(options = {}) {
       if (st.tt <= t + LA) { spawn('tit' + Math.floor(R() * 3), st.tt, around(8, 30, 4, 12), 4, R.range(0.1, 0.18) * q, R.range(0.95, 1.06)); st.tt += R.range(22, 55); }
       if (st.pg <= t + LA) { spawn('coo' + Math.floor(R() * 2), st.pg, around(5, 20, 0.8, 5), 3, R.range(0.16, 0.28), R.range(0.95, 1.05)); st.pg += R() < 0.3 ? R.range(2.5, 4) : R.range(14, 34); }
       if (st.cr <= t + LA) { spawn('crow' + Math.floor(R() * 2), st.cr, around(50, 150, 6, 25), 14, R.range(0.28, 0.42), R.range(0.95, 1.05)); st.cr += R.range(30, 75); }
-      if (st.mg <= t + LA) { spawn('mag' + Math.floor(R() * 4), st.mg, around(30, 90, 2, 8), 8, R.range(0.12, 0.2), R.range(0.96, 1.05)); st.mg += R.range(90, 220); }
       if (st.sw <= t + LA) { if (gold > 0.2) spawn('swc', st.sw, around(15, 60, 20, 45), 15, R.range(0.12, 0.22) * gold, R.range(0.94, 1.08)); st.sw += R.range(6, 16) / Math.max(0.2, gold); }
       if (st.gl <= t + LA) {
         if (wp > 0.12) { spawn('gull' + Math.floor(R() * 3), st.gl, around(25, 110, 6, 28), 14, R.range(0.2, 0.34) * Math.min(1, 0.4 + wp), R.range(0.95, 1.06)); st.gl += R.range(9, 26) / Math.max(0.25, wp); }
@@ -1003,7 +987,7 @@ export function createAudio(options = {}) {
     };
   }
 
-  // ---- city: the hum of a stone-canyon city (5-6 storey rent houses): a soft rumble, a faint 100 Hz substation hum, an activity haze; rare far events: a dog barking in a
+  // ---- city: the hum of a stone-canyon city (5-6 storey rent houses): a soft rumble and an activity haze; rare far events: a dog barking in a
   //      courtyard, a short horn from a jammed street (no sirens, no alarms). Fades out indoors; at night (white night) quieter, more dogs.
   function buildCity(I, now) {
     const m = ac.createChannelMerger(2); m.connect(I.in); I.nodes.push(m);
@@ -1011,8 +995,6 @@ export function createAudio(options = {}) {
     const rL = band(I, m, now, 'brown', [['lowpass', 210, 0.5], ['highpass', 28, 0.7]], 0), rR = band(I, m, now, 'brown', [['lowpass', 190, 0.5], ['highpass', 28, 0.7]], 1);
     const hL = band(I, m, now, 'pink', [['bandpass', 520, 0.45]], 0), hR = band(I, m, now, 'pink', [['bandpass', 610, 0.45]], 1);
     const K = 0.24;      // level of the whole bed
-    const tone = (f, g0, ch) => { const o = OSC('sine', f), g = G(g0 * K); o.connect(g); g.connect(m, 0, ch); o.start(now); I.srcs.push(o); I.nodes.push(g); };
-    tone(100, 0.0018, 0); tone(100.35, 0.0015, 1);   // a substation's transformer hum, very faint
     const st = { ev: now + R.range(25, 50), ns: 0 };
     I.tick = (t, dt, _d, aud) => {
       set(I.in.gain, AMB.out, 0.3, t);
@@ -1065,7 +1047,7 @@ export function createAudio(options = {}) {
       if (!aud) return;
       if (amb) {
         while (st.next <= t + LA) {
-          playSrc('car' + Math.floor(R() * 4), I.in, st.next, R.range(0.018, 0.05) * (0.6 + 0.6 * sw) * (0.3 + 0.7 * lv), R.range(0.94, 1.08));
+          playSrc('car' + Math.floor(R() * CARS.length), I.in, st.next, R.range(0.018, 0.05) * (0.6 + 0.6 * sw) * (0.3 + 0.7 * lv), R.range(0.94, 1.08));
           st.next += R.range(1.8, 6.5) / (0.5 + sw) / Math.max(0.2, lv * 1.5);
         }
         if (st.horn <= t + LA) { const pos = around(60, 200, 1, 3), v = voice('amb', { pos, dist: distTo(pos), gain: 0.1 * lv, ref: 12, bus: I.in, wet }); if (v) vSrc(v, 'horn' + Math.floor(R() * 3), st.horn, 1, R.range(0.97, 1.03)); st.horn += R.range(40, 110) / Math.max(0.3, lv); }
@@ -1102,25 +1084,18 @@ export function createAudio(options = {}) {
     };
   }
 
-  // ---- boatHum: a tourist boat's idle diesel on the Fontanka: a low brown rumble, a 58 Hz saw chug (a cylinder pulse ~9 Hz), a soft water burble. Positional (the wildlife module
-  //      creates one per boat and moves it along boats[i].state(t)); calm, no horn.
+  // ---- boatHum: low engine rumble and a soft water wash. The wildlife module
+  //      positions the loop at the moving boat.
   function buildBoatHum(I, now) {
-    const s0 = NOISE('brown', now), f0 = BQ('lowpass', 150, 0.5), g0 = G(0.16); s0.connect(f0); f0.connect(g0); g0.connect(I.in); I.srcs.push(s0); I.nodes.push(f0, g0);
-    const o = OSC('sawtooth', 58), fo = BQ('lowpass', 210, 0.7), go = G(0.035), lfo = OSC('sine', 9.3), lg = G(0.02);
-    o.connect(fo); fo.connect(go); go.connect(I.in); lfo.connect(lg); lg.connect(go.gain); o.start(now); lfo.start(now); I.srcs.push(o, lfo); I.nodes.push(fo, go, lg);
-    const s1 = NOISE('pink', now), f1 = BQ('bandpass', 380, 0.7), g1 = G(0.02); s1.connect(f1); f1.connect(g1); g1.connect(I.in); I.srcs.push(s1); I.nodes.push(f1, g1);
-    I.tick = (t) => { set(g0.gain, 0.15 + 0.03 * Math.sin(t * 0.7 + 1), 0.4, t); set(g1.gain, 0.017 + 0.007 * Math.sin(t * 1.3), 0.3, t); };
+    const s0 = NOISE('brown', now), f0 = BQ('lowpass', 150, 0.5), g0 = G(0.15); s0.connect(f0); f0.connect(g0); g0.connect(I.in); I.srcs.push(s0); I.nodes.push(f0, g0);
+    const s1 = NOISE('pink', now), f1 = BQ('bandpass', 380, 0.7), g1 = G(0.017); s1.connect(f1); f1.connect(g1); g1.connect(I.in); I.srcs.push(s1); I.nodes.push(f1, g1);
   }
 
-  /** a soft crowd babble: four band-passed pink-noise streams (300-3000 Hz) whose levels wobble at syllable rates; set(level, t) with level 0..1 */
+  /** Steady band-passed pink noise for a soft room or crowd murmur. */
   function babble(I, m, now) {
-    const defs = [[320, 0.9, 2.7, 0.020], [640, 0.8, 3.9, 0.024], [1180, 0.9, 3.3, 0.016], [2400, 0.8, 4.7, 0.006]], parts = [];
-    defs.forEach(([f, q, rate, base], i) => {
-      const g = band(I, m, now, 'pink', [['bandpass', f, q]], i % 2), lfo = OSC('sine', rate * (0.88 + 0.24 * R())), lg = G(0);
-      lfo.connect(lg); lg.connect(g.gain); lfo.start(now); I.srcs.push(lfo); I.nodes.push(lg);
-      parts.push({ g, lg, base });
-    });
-    return { set(level, t) { for (const p of parts) { set(p.g.gain, level * p.base, 0.5, t); set(p.lg.gain, level * p.base * 0.8, 0.5, t); } } };
+    const defs = [[320, 0.9, 0.020], [640, 0.8, 0.024], [1180, 0.9, 0.016], [2400, 0.8, 0.006]];
+    const parts = defs.map(([f, q, base], i) => [band(I, m, now, 'pink', [['bandpass', f, q]], i % 2), base]);
+    return { set(level, t) { for (const [g, base] of parts) set(g.gain, level * base, 0.5, t); } };
   }
 
   // ---- cafe: a quiet murmur of a few voices with an occasional cup clink; the level follows the distance to the nearest terrace / cafe pavement (AMB.cafe)
@@ -1154,14 +1129,13 @@ export function createAudio(options = {}) {
     };
   }
 
-  // ---- indoor: the beds below the street (weights from ambState): metro = a quiet ventilation hum (brown rumble + soft air band + a faint 50 Hz mains tone) with a very soft far
+  // ---- indoor: the beds below the street (weights from ambState): metro = quiet ventilation with a very soft far
   //      train rumble every 40-90 s and a rare soft two-note chime; hall = a soft murmur; vestibule = a bit of both. No beeps, nothing alarm-like.
   function buildIndoor(I, now) {
     const m = ac.createChannelMerger(2); m.connect(I.in); I.nodes.push(m);
     I.send(N.wetAmb, 1);
     const vL = band(I, m, now, 'brown', [['lowpass', 170, 0.5], ['highpass', 30, 0.7]], 0), vR = band(I, m, now, 'brown', [['lowpass', 150, 0.5], ['highpass', 30, 0.7]], 1);
     const aL = band(I, m, now, 'pink', [['bandpass', 420, 0.5]], 0), aR = band(I, m, now, 'pink', [['bandpass', 470, 0.5]], 1);
-    const mains = []; for (const [f, ch] of [[50, 0], [50.2, 1], [100.1, 0], [100.4, 1]]) { const o = OSC('sine', f), g = G(0); o.connect(g); g.connect(m, 0, ch); o.start(now); I.srcs.push(o); I.nodes.push(g); mains.push([g, f > 60 ? 0.35 : 1]); }
     const rL = band(I, m, now, 'brown', [['lowpass', 95, 0.6]], 0), rR = band(I, m, now, 'brown', [['lowpass', 85, 0.6]], 1);
     const kL = band(I, m, now, 'pink', [['bandpass', 230, 0.6], ['lowpass', 520, 0.6]], 0), kR = band(I, m, now, 'pink', [['bandpass', 260, 0.6], ['lowpass', 520, 0.6]], 1);
     const B = babble(I, m, now);
@@ -1171,12 +1145,11 @@ export function createAudio(options = {}) {
       if (st.next < t - 200) st.next = t + 20;
       if (t >= st.ns) {
         st.ns = t + 0.1;
-        const sw = 0.5 + 0.5 * Math.sin(t * 0.19 + 1), sw2 = 0.5 + 0.5 * Math.sin(t * 0.13 + 4), vent = 0.9 * wU + 0.4 * wV + 0.15 * wH;
-        set(vL.gain, vent * (0.045 + 0.012 * sw), 0.5, t); set(vR.gain, vent * (0.045 + 0.012 * sw2), 0.5, t);
-        set(aL.gain, vent * (0.005 + 0.003 * sw), 0.6, t); set(aR.gain, vent * (0.005 + 0.003 * sw2), 0.6, t);
-        for (const [g, k] of mains) set(g.gain, vent * 0.0035 * k, 0.5, t);
+        const vent = 0.9 * wU + 0.4 * wV + 0.15 * wH;
+        set(vL.gain, vent * 0.051, 0.5, t); set(vR.gain, vent * 0.051, 0.5, t);
+        set(aL.gain, vent * 0.0065, 0.6, t); set(aR.gain, vent * 0.0065, 0.6, t);
         let e = 0; if (t > st.t0 && t < st.t0 + st.dur) e = Math.pow(Math.sin(Math.PI * (t - st.t0) / st.dur), 1.6);   // a far train: swells and fades over 14-24 s
-        set(rL.gain, wU * e * 0.07, 0.4, t); set(rR.gain, wU * e * 0.07 * (0.9 + 0.1 * sw), 0.4, t);
+        set(rL.gain, wU * e * 0.07, 0.4, t); set(rR.gain, wU * e * 0.067, 0.4, t);
         set(kL.gain, wU * e * 0.014, 0.4, t); set(kR.gain, wU * e * 0.014, 0.4, t);
         B.set(wH + 0.35 * wV + 0.12 * wU, t);
       }
@@ -1228,8 +1201,8 @@ export function createAudio(options = {}) {
 
   // ------------------------------------------------------------ graph, start, update
   const PREWARM = (() => {
-    const k = ['sp0', 'sp1', 'sp2', 'sp3', 'sp4', 'sp5', 'tit0', 'tit1', 'tit2', 'coo0', 'coo1', 'crow0', 'crow1', 'raven0', 'raven1', 'raven2', 'mag0', 'mag1', 'wing0', 'wing1', 'dog0', 'dog1', 'dog2', 'swc', 'wag',
-      'car0', 'car1', 'car2', 'car3', 'horn0', 'horn1', 'horn2', 'plip0', 'plip1', 'plip2', 'plip3', 'lap0', 'lap1', 'lap2', 'bike', 'bbrake', 'cdoor', 'doorOpen', 'doorClose', 'airRel',
+    const k = ['sp0', 'sp1', 'sp2', 'sp3', 'sp4', 'sp5', 'tit0', 'tit1', 'tit2', 'coo0', 'coo1', 'crow0', 'crow1', 'raven0', 'raven1', 'raven2', 'wing0', 'wing1', 'dog0', 'dog1', 'dog2', 'swc', 'wag',
+      ...CARS.map((_, i) => 'car' + i), 'horn0', 'horn1', 'horn2', 'plip0', 'plip1', 'plip2', 'plip3', 'lap0', 'lap1', 'lap2', 'bike', 'bbrake', 'cdoor', 'doorOpen', 'doorClose', 'airRel',
       'gull0', 'gull1', 'gull2', 'quack0', 'quack1', 'quack2', 'cup0', 'cup1', 'cup2', 'cup3', 'cup4', 'cup5', 'chime0', 'chime1'];
     for (const s of ['paved', 'asphalt', 'sand', 'grass']) for (let i = 0; i < 4; i++) k.push('stp_' + s + '_' + i);
     return k;

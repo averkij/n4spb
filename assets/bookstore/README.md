@@ -1,6 +1,6 @@
 # Bookstore reconstructions
 
-## Dom Knigi / Singer House — 17.12.0
+## Dom Knigi / Singer House
 
 Owner's source:
 `D:/git2/agi-fun-tests/107_bookstore_central/Dom Knigi - Singer House.blend`,
@@ -17,6 +17,8 @@ Two matching terrain cuts open the basement stairs. Seven thin ramp supports
 follow the authored treads while preserving the stacked eastern flights.
 Cabinets, separate cashier bodies, table tops, café seats, glazing, lift doors,
 masonry and guardrails have collision. Open aisles are never filled by room boxes.
+Since 17.12.2, the east stair opens directly into the upper gallery. The export
+omits the wall pier and marble dado at that landing.
 
 Stock and interior detail have 60 / 100 m ranges; exterior geometry has a finite
 1,200 m range. All meshes enter the existing static batching and outline paths.
@@ -40,13 +42,13 @@ node tools/singer-browser-test.mjs
 ```
 
 Only `singer.glb.gz` ships, with all imagery embedded and no decoder download.
-It contains 2,905,492 triangles, 135,644,620 decoded bytes and 38,597,870 gzip
+It contains 2,905,456 triangles, 135,642,724 decoded bytes and 38,596,689 gzip
 bytes. The optimized GLB passes validation with zero errors and warnings.
 The generated `singer-collision.js` is reproducible with the same exporter;
 append `-- --collision-only` for a faster collision-only iteration.
 `singer-test.mjs` verifies ascent/descent, solid fixtures and connections across
 all three furnished levels. The browser test repeats these checks with the
-complete city's colliders after a normal baked boot and captures 17 viewpoints.
+complete city's colliders after a normal baked boot and captures 18 viewpoints.
 
 ## Podpisniye Izdaniya / New Passage
 

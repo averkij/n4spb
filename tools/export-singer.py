@@ -18,6 +18,9 @@ plan = json.loads((Path(bpy.data.filepath).parent/'plan.json').read_text(encodin
 excluded = set(bpy.data.collections['04 • Набережная и Невский'].all_objects)
 exterior = set(bpy.data.collections['03 • Фасады и кровля'].all_objects)
 objects = [o for o in scene.objects if o not in excluded and o.type in {'MESH','CURVE','FONT'}]
+# Open the gallery exit at the head of the east stair. The pier and its marble
+# dado are separate source objects, so omit all three from render and collision.
+objects = [o for o in objects if o.name.split(' / ', 1)[0] != 'rear-stair-mid']
 for o in objects:
     for mod in o.modifiers:
         if mod.type in {'BEVEL','WEIGHTED_NORMAL'}: mod.show_viewport=False

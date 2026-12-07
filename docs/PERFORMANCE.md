@@ -1,5 +1,45 @@
 # Performance — what costs what, what was done, how to measure
 
+## 2026-12-07 — Dom Knigi east stair and ambience (17.12.2)
+
+The east stair now opens directly into the upper gallery. The exporter omits
+the pier and its dado, saving 36 triangles and one solid collider. The
+source Blender file's SHA-256 matches the previous export. The audio graph
+uses steady noise for the indoor murmur and nearby boat engines. The
+detuned mains tones, rhythmic modulation, rattling van pass-by and harsh
+magpie call were removed. The construction strike and magpie calls allocate
+no audio voices. The WebAudio mock exercises the street-to-shop transition
+with a boat in range and checks that the graph creates no oscillators.
+
+The full Palace walk test uses player input in both directions, including
+through the former pier. The supplied camera `-1415.6,6,-393.3,-33.1,10.1`
+shows a clear landing in the normal Palace and Admiralty bakes. Both boots
+reported zero module errors. The game loads the updated GLB as part of the
+landmark. All 21 manifests verify. Of the 2,715 baked products, 2,711 match
+17.12.1 byte for byte. The other four differ only in PNG fields with identical
+dimensions in the Gavan and Sampson street textures and surfaces.
+The assembled Pages site measures 977,907,184 bytes against the 1 GB limit.
+
+Two eight-second drives per revision used normal Palace loading, Medium
+quality, Edge, RTX 3090 Ti and a 1280 × 720 window. Reproduce with
+`node tools/drive-bench.mjs --area palace --q medium --seconds 8 --start "<pose>" --json --diagnostics`.
+The station pose is `498.2286,135.1625,76.0322` and the Nevsky pose is
+`-1370,-310,75`. Captures are under `shots/singer/`.
+
+| Route / build | Load s | Distance m | Mean / p50 / p95 / max ms | >40 / >80 ms frames | Draws | Heap / backing MiB |
+|---|---:|---:|---|---|---:|---:|
+| Station 17.12.1 | 44.5 | 268 | 34.9 / 33.3 / 66.6 / 100.0 | 36 / 2 | 1413 | 540 / 2286 |
+| Station 17.12.2 | 40.9 | 268 | 31.4 / 33.3 / 50.0 / 100.0 | 31 / 2 | 1417 | 548 / 2191 |
+| Nevsky 17.12.1 | 46.9 | 120 | 45.5 / 33.4 / 83.4 / 333.5 | 74 / 13 | 1501 | 494 / 1045 |
+| Nevsky 17.12.2 | 40.3 | 116 | 45.7 / 33.4 / 100.0 / 366.7 | 54 / 15 | 1527 | 502 / 1043 |
+
+No region loads failed. Blender export was running during the baseline
+drives, and the Nevsky traffic yielded different final speeds (48 and
+43 km/h). These runs cannot isolate performance changes from the patch.
+Nevsky averaged about 22 FPS in both runs, below the 30 FPS target. The
+marking audit passed. The baseline strip road audit reported six furniture
+intrusions and 1,433 offending surface samples against a 120-sample budget.
+
 ## 2026-12-06 — Pages small-product packing (17.12.1)
 
 The 17.12.0 deployment assembled to 1,010,165,411 bytes and correctly stopped

@@ -46,7 +46,7 @@ const cams=[
   [[46.76,11.38,6.65],[48.4,17.7,6.4]],
   [[34.96,24.62,1.63],[36.32,26.83,1.9]],
   [[-18,-28,28],[3.1,3.5,29.52]],
-].map(([a,b])=>view(a,b)).join(';');
+].map(([a,b])=>view(a,b)).concat('-1415.6,6,-393.3,-33.1,10.1').join(';');
 const preview=process.argv.includes('--preview');
 const result=spawnSync(process.execPath,['tools/shot.mjs','--area','palace',...(preview?['--only','landmarksF']:['--load','--play']),'--q','medium','--cams',cams,'--eval',probe,'--out','shots/singer/'+(preview?'preview':'integrated')],{stdio:'inherit'});
 process.exit(result.status??1);
