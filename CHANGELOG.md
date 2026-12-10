@@ -2,6 +2,7 @@
 
 Newest first. One line per version; rules in CLAUDE.md (Versioning).
 
+- **17.12.3** (2026-12-10, patch): Refresh loading screenshots for winter and pair each view with related facts
 - **17.12.2** (2026-12-07, patch): Open the east stair landing at Dom Knigi and remove pulsing ambience and street rattles.
 - **17.12.1** (2026-12-06, patch): Pack smaller regional bake products losslessly to keep the complete bookstore deployment within the Pages size budget
 - **17.12.0** (2026-12-06, minor): Add the complete Singer House exterior and walkable Dom Knigi bookstore, basement, stairways and RENE cafe

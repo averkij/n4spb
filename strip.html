@@ -353,7 +353,7 @@
       ['Блокада Ленинграда длилась 872 дня, с 8 сентября 1941 года по 27 января 1944-го.'],
       ['Самое сильное наводнение случилось в ноябре 1824 года: вода в Неве поднялась на 4,21 метра выше ординара.'],
     ];
-    const [fact, sight] = pick(FACTS);
+    const [fact, sight] = pick(SIGHTS.length ? FACTS.filter(([, picture]) => picture) : FACTS);
     if (!document.documentElement.classList.contains('menu-mode') && !new URLSearchParams(location.search).has('shot') && !new URLSearchParams(location.search).has('bake')) {
       const area = document.documentElement.dataset.area;
       let slide = Math.floor(Math.random()*5);

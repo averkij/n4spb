@@ -18,9 +18,9 @@ for(const area of areas){
  assert.equal(new Set(rows).size,20,area.id+' has no duplicate facts');
  assert.ok(rows.every(s=>typeof s==='string'&&s.length>=30&&s.length<=240&&/[а-яё]/i.test(s)&&!/[<>\n]/.test(s)),area.id+' has short plain Russian sentences');
  assert.equal(views[area.id].length,5,area.id+' has five views');
- for(const v of views[area.id]){
-  const refs=v.facts??[];
-  assert.ok(Array.isArray(refs)&&refs.every(n=>Number.isInteger(n)&&n>=1&&n<=rows.length),area.id+' has valid fact references');
+ for(const [i,v] of views[area.id].entries()){
+  const refs=v.facts;
+  assert.ok(Array.isArray(refs)&&refs.length&&refs.every(n=>Number.isInteger(n)&&n>=1&&n<=rows.length),area.id+' has valid fact references for image '+(i+1));
   assert.equal(new Set(refs).size,refs.length,area.id+' has no repeated references for one image');
  }
  assert.equal(AREA_LABELS[area.id],catalogue.find(r=>r.id===area.id).name,area.id+' shares its menu name');
@@ -65,49 +65,49 @@ try{
   assert.equal(await page.$('#intro .kicker'),null,area.id+' removes kicker');
  };
  for(const area of areas){
-  await page.goto(base+'/'+area.page+'?play=1');await ready(area);
-  assert.equal(await page.evaluate(()=>window.__preloaderTicks.size),0,area.id+' schedules no slideshow or fact rotation');
-  const art=await page.$eval('#intro',e=>e.style.getPropertyValue('--art'));
-  assert.ok(art.includes('/'+area.id+'/'),'uses an image of the selected area');
-  const slide=views[area.id].findIndex((_,i)=>art.includes(`/${i+1}.jpg`));
-  assert.ok(slide>=0,area.id+' shows an authored image');
-  const refs=views[area.id][slide].facts;
-  if(refs?.length)assert.ok(refs.map(n=>facts[area.id][n-1]).includes(await page.$eval('#fact',e=>e.textContent)),area.id+' matches the picture to its fact');
-
-  if(['palace','vasilyevsky','finlyandsky'].includes(area.id)){
-   await page.screenshot({path:path.join(os.tmpdir(),`n4spb-preloader-${area.id}.png`)});
+  for(const [i,fraction] of [0.02,0.24,0.44,0.68,0.9].entries()){
+   await page.goto(base+'/'+area.page+'?play=1&__testRandom='+fraction);await ready(area);
+   assert.equal(await page.evaluate(()=>window.__preloaderTicks.size),0,area.id+' schedules no rotation');
+   const refs=views[area.id][i].facts;
+   assert.equal(await page.$eval('#fact',e=>e.textContent),facts[area.id][refs[Math.floor(fraction*refs.length)]-1]);
+   const art=await page.$eval('#intro',e=>e.style.getPropertyValue('--art'));
+   const filename=`./assets/splash/${area.id}/${i+1}.jpg`;
+   assert.equal(art,`url("${filename}")`,'preserves the inline image choice');
+   assert.ok(await page.evaluate(async src=>{
+    const image=new Image();
+    image.src=src;
+    await image.decode();
+    return image.naturalWidth>0;
+   },filename),area.id+' loads image '+(i+1));
+   if(i===1&&['palace','vasilyevsky','finlyandsky'].includes(area.id)){
+    await page.screenshot({path:path.join(os.tmpdir(),`n4spb-preloader-${area.id}.png`)});
+   }
   }
- }
- // Exercise the existing image choice, linked facts and an unpaired fallback.
- for(const [i,fraction] of [0.02,0.24,0.44,0.68,0.9].entries()){
-  await page.goto(base+'/index.html?play=1&__testRandom='+fraction);await ready(REGISTRY.palace);
-  const refs=views.palace[i].facts;
-  const choices=refs?.length?refs.map(n=>facts.palace[n-1]):facts.palace;
-  assert.equal(await page.$eval('#fact',e=>e.textContent),choices[Math.floor(fraction*choices.length)]);
-  const art=await page.$eval('#intro',e=>e.style.getPropertyValue('--art'));
-  assert.ok(art.includes('/'+(i+1)+'.jpg'),'preserves the original inline image choice');
  }
  const stationary=()=>page.evaluate(()=>[document.getElementById('fact').textContent,document.getElementById('intro').style.getPropertyValue('--art')]);
  const original=await stationary();await new Promise(r=>setTimeout(r,9500));
  assert.deepEqual(await stationary(),original,'one fact and image stay fixed beyond the old rotation intervals');
- // Missing photo metadata must not suppress facts; missing facts preserve the inline fallback.
+ // A missing file leaves the image and controls without an unrelated caption.
  for(const file of ['views.json','facts.json']){
   failFile=file;await page.goto(base+'/vasilyevsky.html?play=1');
-  await page.waitForSelector('#fact[data-ready]');
+  await page.waitForSelector('#fact[hidden]');
   assert.equal(await page.$eval('#stname',e=>e.textContent),'Васька 1');
   assert.equal(await page.$('#intro .kicker'),null);
-  if(file==='views.json')assert.ok(facts.vasilyevsky.includes(await page.$eval('#fact',e=>e.textContent)));
-  else assert.ok((await page.$eval('#fact',e=>e.textContent)).length>30);
+  assert.ok(await page.$eval('#intro',e=>e.style.getPropertyValue('--art').includes('/vasilyevsky/')));
+  assert.ok(await page.$eval('#go',e=>e.getBoundingClientRect().height>0));
  }
  failFile='';
+ await page.goto(base+'/strip.html?play=1&__testRandom=0');
+ assert.match(await page.$eval('#fact',e=>e.textContent),/Московский вокзал/);
+ assert.match(await page.$eval('#intro',e=>e.style.getPropertyValue('--art')),/\/moscow-station\.jpg/);
  await page.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1');
  await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
  for(const id of ['vasilyevsky','finlyandsky']){
-  const area=REGISTRY[id];await page.goto(base+'/published/'+area.page+'?play=1');await ready(area);
+  const area=REGISTRY[id];await page.goto(base+'/published/'+area.page+'?play=1&__testRandom=0.02');await ready(area);
   assert.ok(page.url().includes('diagnostics-'+area.page),'published mobile uses its real diagnostic preloader');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no mobile horizontal overflow');
   await page.screenshot({path:path.join(os.tmpdir(),`n4spb-preloader-${id}-mobile.png`),fullPage:true});
  }
  assert.deepEqual(errors,[]);
- console.log('PASS 21 clean area names, 420 short facts, selected images agree with their facts, static fact/image per load, no caption overwrite, asset failure fallback and published mobile preloaders.');
+ console.log('PASS 21 clean area names, 420 short facts, all 105 images load with a related fact, static fact/image per load, asset failure fallback and published mobile preloaders.');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

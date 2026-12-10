@@ -9,7 +9,7 @@ export async function loadingPhotos(area) {
   const kicker = intro.querySelector('.kicker');
   kicker?.remove();
   const json = async response => { if (!response.ok) throw Error('preloader content'); return response.json(); };
-  // One missing asset must not suppress the other content or the loading controls.
+  // The image and controls are already visible while the caption metadata loads.
   const [photos, content] = await Promise.allSettled([
     fetch(`./assets/splash/${area}/views.json`).then(json),
     fetch(`./assets/splash/${area}/facts.json`).then(json),
@@ -31,7 +31,10 @@ export async function loadingPhotos(area) {
   const references = views[slide]?.facts;
   const related = Array.isArray(references)
     ? references.filter(Number.isInteger).map(number => facts[number - 1]).filter(isFact) : [];
-  const choices = related.length ? related : facts.filter(isFact);
-  if (choices.length) fact.textContent = choices[Math.floor(Math.random() * choices.length)];
-  fact.dataset.ready = '';
+  if (related.length) {
+    fact.textContent = related[Math.floor(Math.random() * related.length)];
+    fact.dataset.ready = '';
+  } else {
+    fact.hidden = true;
+  }
 }

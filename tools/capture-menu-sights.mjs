@@ -1,4 +1,4 @@
-// Serial integrated GPU captures, five distinct authored places per live area.
+// Serial integrated winter GPU captures, five authored places per live area.
 // --prepare only records the cameras; default captures from current shipping bakes.
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -6,13 +6,25 @@ import { REGISTRY } from '../src/areas/registry.js';
 import { activateArea } from './lib/area-page.mjs';
 // Raised camera positions keep foreground trees and poles out of these sights.
 const PHOTO_CAMERAS = {
+  palace: { 'Дворцовая площадь': [-2071,60,-873,-148.5,-17] },
+  smolny: { 'Таврический дворец': [1379,-1820,180,4] },
+  aptekarsky: { 'Оранжереи Ботанического сада': [-1710,37,-4120,-49,-10] },
+  sampson: { 'Выборгская': [-258,9,-4268,-38,-5], 'Лесная': [-426,8,-5810,-42,-6] },
   admiralty: { 'Исаакиевский собор': [-2410,65,60,25,-6] },
   vasilyevsky: { 'Дворцовый мост · Дворцовая набережная': [-2337,40,-848,34.84,-10] },
   kolomna: { 'Мариинский театр': [-2870,55,930,44,-8] },
   semyonovsky: { 'Троицкий собор': [-2350,80,1980,43,-10] },
   'morskie-vorota': { 'Контейнеровоз': [-7230,55,2250,-57.3,-6] },
-  kronverk: { 'Кронверкское–Введенский–Петровский': [-2233,70,-2320,0,-14] },
-  islands: { 'Стадион на Крестовском острове': [-6880,170,-4060,43,-12] },
+  kronverk: { 'Александровский парк': [-2233,70,-2320,0,-14] },
+  islands: { 'Стадион на Крестовском острове': [-6880,170,-4060,43,-12], 'Каток на Елагином острове': [-4764,3,-5368,-50.18,6.15] },
+};
+const PHOTO_CAPTIONS = {
+  palace: { 'Невский проспект': 'Дворцовая площадь' },
+  smolny: { 'Таврический сад': 'Таврический дворец' },
+  kronverk: { 'Кронверкское–Введенский–Петровский': 'Александровский парк' },
+  aptekarsky: { 'Аптекарский–Посадский': 'Оранжереи Ботанического сада' },
+  islands: { 'Крестовский—Каменный—Елагин': 'Каток на Елагином острове' },
+  narvsky: { 'Мост': 'Краснооктябрьский мост' },
 };
 const displayNames=Object.fromEntries(JSON.parse(fs.readFileSync('assets/menu/map.json','utf8')).catalogue.map(a=>[a.id,a.name]));
 const arg=process.argv.indexOf('--prepare-area');
@@ -30,8 +42,9 @@ if(arg>=0){
  const file=`assets/splash/${id}/views.json`;
  const authored=new Map(fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')).map(view=>[view.caption,view]):[]);
  const views=unique.map(v=>{
-  const caption=v.label===REGISTRY[id].title?displayNames[id]:v.label;
-  const cam=PHOTO_CAMERAS[id]?.[v.label]||(v.y===undefined?[v.x,v.z,v.yaw,v.pitch]:[v.x,v.y,v.z,v.yaw,v.pitch]);
+  const label=v.label===REGISTRY[id].title?displayNames[id]:v.label;
+  const caption=PHOTO_CAPTIONS[id]?.[label]??PHOTO_CAPTIONS[id]?.[v.label]??label;
+  const cam=PHOTO_CAMERAS[id]?.[caption]??PHOTO_CAMERAS[id]?.[v.label]??(v.y===undefined?[v.x,v.z,v.yaw,v.pitch]:[v.x,v.y,v.z,v.yaw,v.pitch]);
   return authored.get(caption)??{caption,cam};
  });
  fs.mkdirSync(`assets/splash/${id}`,{recursive:true});
@@ -45,8 +58,11 @@ if(arg>=0){
    if(process.argv.includes('--prepare'))continue;
    const cameras=JSON.parse(fs.readFileSync(views));const prefix=`shots/menu-sights/${row.id}`;
    if(cameras.every((_,i)=>fs.existsSync(`assets/splash/${row.id}/${i+1}.jpg`))&&!process.argv.includes('--force'))continue;
-   const result=spawnSync(process.execPath,['tools/shot.mjs','--area',row.id,'--cams',cameras.map(v=>v.cam.join(',')).join(';'),'--out',prefix,'--q','medium','--w','1440','--h','810'],{stdio:'inherit'});
-   if(result.status)process.exit(result.status);
-   for(let i=0;i<5;i++){const r=spawnSync('python',['-c','from PIL import Image; import sys; Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2],quality=87)',`${prefix}_${i}.png`,`assets/splash/${row.id}/${i+1}.jpg`],{stdio:'inherit'});if(r.status)process.exit(r.status);}
+   const result=spawnSync(process.execPath,['tools/shot.mjs','--area',row.id,'--cams',cameras.map(v=>v.cam.join(',')).join(';'),'--out',prefix,'--q','medium','--w','1440','--h','810','--params','season=winter','--pre',`(() => { if (window.__ctx?.season !== 'winter' || window.__errors?.length) throw Error('Expected a complete winter scene'); })()`],{stdio:'inherit'});
+   if(result.status!==0)process.exit(result.status??1);
+   for(let i=0;i<cameras.length;i++){
+     const result=spawnSync('python',['-c','from PIL import Image; import sys; Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2],quality=87)',`${prefix}_${i}.png`,`assets/splash/${row.id}/${i+1}.jpg`],{stdio:'inherit'});
+     if(result.status!==0)process.exit(result.status??1);
+   }
  }
 }
