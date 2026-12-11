@@ -1,19 +1,22 @@
 import * as THREE from 'three';
 import { BARRIERS, BUS_STOPS, MONUMENTS } from '../data/city.js';
-import { cached, figureMats, human } from '../lib/figures.js';
+import { figureMats } from '../lib/figures.js';
 import { knockBays, splitBays, unitBox } from '../lib/fence-bays.js';
 import { knockInstances } from '../lib/knock-inst.js';
+import { GORKY, gorkyFigure } from '../landmarksTroitskaya/gorky.js';
+import { plantTrees } from '../landmarksTroitskaya/trees.js';
 import { Parts } from './kit.js';
 import { passage, passageHoles, passagePoint } from './gorkovskaya-sites.js';
 
 const MONUMENT = 'n1029463448';
 const STOP_FENCES = ['w530901679', 'w530124270', 'w530124269'];
 
-function monument({ ctx, P, M, svc }, winter) {
+function monument(K, winter) {
+  const { ctx, P, M, svc } = K;
   const site = MONUMENTS.find(row => row.id === MONUMENT);
   if (!site) return;
   const { x, z } = site;
-  const rotation = Math.atan2(-.29, .96);
+  const rotation = GORKY.rot;
   const granite = M.granitePink, bronze = figureMats(ctx).keys('bronze','bronze');
   const grit = winter ? M.grit : ctx.mat.toon('#fff',{name:'gorkovskaya-brick-grit',map:ctx.tex.draw(128,128,(g,w,h) => {
     g.fillStyle='#aa6848'; g.fillRect(0,0,w,h);
@@ -35,20 +38,21 @@ function monument({ ctx, P, M, svc }, winter) {
   }
   P.quad(M.sign('gorky-pedestal', 384, 96, ['М. ГОРЬКОМУ'], { bg: '#83635b', fg: '#3c3430', pad: .24 }),
     [-.72,.8,.776],[.72,.8,.776],[.72,1.14,.776],[-.72,1.14,.776],[0,0,1]);
+  const scale = 2.59;
+  gorkyFigure().place(P, bronze, 0, 2.75, 0, 0, scale);
+  const hx = -.34*scale, hy = 2.75+.78*scale, hz = .06*scale;
+  P.cyl(bronze.main,[hx-.02,hy,hz],[hx-.1,hy,hz],.4,.4,14);
+  P.cyl(bronze.main,[hx-.1,hy,hz],[hx-.39,hy,hz],.23,.20,12);
   P.pop();
-  const gorky = cached('kronverk-maxim-gorky', () => human({
-    detail: .78, body: { bulk: 1.04 },
-    outfit: { torso: 'coat', hem: .47, sleeves: 'long', trousers: 'long', collar: 'fall', open: .32, folds: 1.1 },
-    face: { age: .65, hair: 'short', beard: 'moustache', seed: 56 },
-    pose: { pelvisRot: [0,-.12,-.055], head: [-.045,-.24,.015],
-      legs: { L: { foot: [.16,0,.13] }, R: { foot: [-.15,0,-.095] } },
-      arms: { L: { hand: [.24,1.28,.17], pole: [.8,-.25,0], grip: 'hold' }, R: { hand: [-.23,.83,.14], grip: 'fist' } } },
-  }));
-  gorky.place(P, bronze, x, 2.87, z, rotation, 2.48);
   ctx.physics.addWalkBox(x,z,8.1,5.9,rotation,.34,0);
   ctx.physics.addWalkBox(x,z,6.98,4.92,rotation,.57,.34);
   ctx.physics.addBox(x,z,2.04,1.54,rotation,.57,7.47);
   svc.monuments.push({ id: MONUMENT, name: 'Памятник Максиму Горькому', x, z, h: 7.47 });
+  const c=Math.cos(rotation), s=Math.sin(rotation), net=ctx.services.streets?.net;
+  const spruces=[[-4.5,-4.1,.98],[4.3,-4.1,1.03],[5.3,-.2,.72]].map(([u,v,scale])=>({
+    x:x+u*c+v*s,z:z-u*s+v*c,fam:'spruceA',s:scale,y:.14,yaw:u,
+  })).filter(tree=>net ? net.cover(tree.x,tree.z,{}) < -1 : !ctx.L.isOnRoad(tree.x,tree.z,1));
+  plantTrees(K,spruces,'gorkovskaya-blue-spruces');
 
   const pots = [[-1760.8,-2705.4],[-1757.2,-2704.4],[-1753.6,-2703.3]];
   const spots = pots.map(([x, z]) => ({ x, z, y: .14 }));

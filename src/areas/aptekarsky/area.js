@@ -65,7 +65,8 @@ export const SQUARE = { x: 589, z: 173, name: NAMES.square, nameEn: NAMES.square
 export const OBELISK = { x: 592.2, z: 164.9, h: 36 };
 export const STATION = { x: 612, z: 300, facadeBearing: 348, trackBearing: 167, tower: { x: 602.1, z: 246.4 } };
 
-export const GROUPS = { landmarksKronverk: METRO_PAVILION_GROUPS.filter(g=>g.key==='gorkovskaya-pavilion'), landmarksTroitsky:scopeGroups(TROITSKY), landmarksTroitskaya: scopeGroups(G0.GROUPS_LIST),
+// The Gorkovskaya pavilion group owns the monument and its square in both districts.
+export const GROUPS = { landmarksKronverk: METRO_PAVILION_GROUPS.filter(g=>g.key==='gorkovskaya-pavilion'), landmarksTroitsky:scopeGroups(TROITSKY), landmarksTroitskaya: scopeGroups(G0.GROUPS_LIST.filter(g=>g.key!=='gorky')),
   landmarksAurora: scopeGroups(G1.GROUPS_LIST),
   landmarksKamennoostrovsky: scopeGroups(G2.GROUPS_LIST),
   landmarksKarpovka: scopeGroups(G3.GROUPS_LIST),
