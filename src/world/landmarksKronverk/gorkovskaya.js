@@ -4,16 +4,18 @@
 // The drum has two open door chords and an annular stylobate. The district pages provide
 // two lit surface lobbies at the ends of the granite stair flights.
 import { addPavilionEntrance } from '../lib/metro-pavilion-entrance.js';
-import * as THREE from 'three';
 import { ENTRANCES } from '../data/city.js';
 import * as G from './geo.js';
 import { byId, pairs, centroid, rotOut } from './frame.js';
+import { buildGorkovskayaSquare } from './gorkovskaya-square.js';
 
 export function build(K) {
   const { P, M, ctx, svc } = K, ph = ctx.physics;
   const rec = byId('w85416499'); if (!rec) throw new Error('gorkovskaya: w85416499 missing');
   const ring = pairs(rec.polys[0].o), c = centroid(ring), cx = c[0], cz = c[1];
   const RS = 22.6, YS = 1.4, RD = 13.4, YD = 5.3, RR = 21.2;
+  const winter = ctx.season === 'winter';
+  const mullion = M.col('#85827a');
   const ent = ENTRANCES.find((e) => e.id === 'n990212227') || { x: -1820.6, z: -2666.4 }, exi = ENTRANCES.find((e) => e.id === 'n946973293') || { x: -1795.7, z: -2649.9 };
   const dirTo = (p) => { const dx = p.x - cx, dz = p.z - cz, l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
   const dE = dirTo(ent), dX = dirTo(exi);
@@ -28,6 +30,17 @@ export function build(K) {
     const rot = rotOut(d[0], d[1]), r0 = RS;
     P.push(cx + d[0] * r0, 0, cz + d[1] * r0, rot);
     for (let i = 0; i < NS; i++) P.box(M.graniteBrown, -SW / 2, SW / 2, 0, YS - i * YS / NS, i === 0 ? -0.9 : i * run, (i + 1) * run, 'b', 2);
+    for (let i = 0; i < NS; i++) {
+      const y = YS - i * YS / NS + .006, a = (i + 1) * run - .045;
+      P.quad(M.graniteGreyFlat,[-4.7,y,a],[4.7,y,a],[4.7,y,a+.043],[-4.7,y,a+.043],[0,1,0]);
+    }
+    for (const side of [-1,1]) {
+      const [x0,x1] = [side*5.31,side*6.37].sort((a,b) => a-b);
+      const y = v => YS + (.12-YS)*v/3.8;
+      P.quad(M.graniteGreyFlat,[x0,YS,0],[x1,YS,0],[x1,.12,3.8],[x0,.12,3.8],[0,1,.34]);
+      P.quad(winter ? M.lawn : M.col('#63734f'),[x0+.12,y(.32)+.014,.32],[x1-.12,y(.32)+.014,.32],
+        [x1-.12,y(3.5)+.014,3.5],[x0+.12,y(3.5)+.014,3.5],[0,1,.34]);
+    }
     for (const s of [-1, 1]) { P.box(M.graniteBrown, s * SW / 2 - 0.25, s * SW / 2 + 0.25, 0, YS + 0.15, -0.4, NS * run + 0.3, 'b', 2); P.cyl(M.steel, [s * (SW / 2), YS + 1.0, 0], [s * (SW / 2), 0.95, NS * run + 0.2], 0.03, 0.03, 5, false); for (const z of [0, NS * run + 0.2]) P.cyl(M.steel, [s * SW / 2, z ? 0.1 : YS + 0.15, z], [s * SW / 2, z ? 0.95 : YS + 1.0, z], 0.03, 0.03, 5, false); }
     P.cyl(M.steel, [0, YS + 0.9, 0], [0, 0.85, NS * run + 0.2], 0.03, 0.03, 5, false);
     P.pop();
@@ -58,6 +71,7 @@ export function build(K) {
     }
     P.quad(s.i % 6 === 2 ? M.saucerD : M.glassBlue, pd(s.t0, RD, YS), pd(s.t1, RD, YS), pd(s.t1, RD, YD), pd(s.t0, RD, YD), [n[0], 0, n[1]]);
     P.cyl(M.steel, pd(s.t0, RD + 0.03, YS), pd(s.t0, RD + 0.03, YD), 0.05, 0.05, 4, false);
+    for (const y of [2.35,3.5,4.62]) P.cyl(mullion,pd(s.t0,RD+.036,y),pd(s.t1,RD+.036,y),.026,.026,5);
     { const a = pd(s.t0, RD, 0), b = pd(s.t1, RD, 0); ph.addBox((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, Math.hypot(b[0] - a[0], b[2] - a[2]) + 0.06, 0.3, Math.atan2(-(b[2] - a[2]), b[0] - a[0]), 0, YD + 4); }
   }
   // the plinth band of the drum, left out at the open doors
@@ -67,6 +81,12 @@ export function build(K) {
   G.tube(P, M.saucer, cx, cz, YD + 0.9, YD + 1.3, RR, RR + 0.15, 48, 1, 1);
   G.tube(P, M.saucer, cx, cz, YD + 1.3, YD + 3.5, RR + 0.15, 10.5, 48, 1, 1);
   G.tube(P, M.saucer, cx, cz, YD + 3.5, YD + 3.95, 10.5, 0.05, 48, 1, 1);
+  G.tube(P, mullion, cx, cz, YD + 1.31, YD + 1.37, 21.36, 21.09, 48);
+  if (winter) {
+    const snow = M.col('#dce5e9');
+    G.tube(P, snow, cx, cz, YD + 2.95, YD + 3.535, 13.3, 10.5, 48);
+    G.tube(P, snow, cx, cz, YD + 3.535, YD + 3.985, 10.5, .05, 48);
+  }
   for (let i = 0; i < 8; i++) {
     const t = (i + 0.5) / 8 * 6.2832;
     for (const s of [-1, 1]) {
@@ -110,6 +130,6 @@ export function build(K) {
   svc.entrances.push({ x: doorE.x, z: doorE.z, rotY: doorE.rotY, name: 'Метро «Горьковская» (вход)', bldg: 'w85416499', closed: false }, { x: doorX.x, z: doorX.z, rotY: doorX.rotY, name: 'Метро «Горьковская» (выход)', bldg: 'w85416499', closed: false });
   svc.photoSpots.push({ x: doorE.foot[0] + dE[0] * 16, z: doorE.foot[1] + dE[1] * 16, yaw: 180, name: 'Метро «Горьковская»' });
   svc.crowd.push({ x: doorE.foot[0] + dE[0] * 3, z: doorE.foot[1] + dE[1] * 3, r: 7, n: 10, name: 'у метро «Горьковская»' }, { x: doorX.foot[0] + dX[0] * 3, z: doorX.foot[1] + dX[1] * 3, r: 6, n: 6, name: 'выход метро «Горьковская»' });
-  void THREE;
+  buildGorkovskayaSquare(K);
 }
 function L_onRoad(ctx, x, z) { const net = ctx.services?.streets?.net; return net && net.cover ? net.cover(x, z, {}) > -0.6 : ctx.L.isOnRoad(x, z, 0.6); }

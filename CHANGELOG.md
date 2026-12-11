@@ -2,6 +2,7 @@
 
 Newest first. One line per version; rules in CLAUDE.md (Versioning).
 
+- **17.13.0** (2026-12-11, minor): Model Gorkovskaya square, the Gorky monument and the pedestrian underpass
 - **17.12.4** (2026-12-11, patch): Start Petrogradskaya Storona at Gorkovskaya metro
 - **17.12.3** (2026-12-10, patch): Refresh loading screenshots for winter and pair each view with related facts
 - **17.12.2** (2026-12-07, patch): Open the east stair landing at Dom Knigi and remove pulsing ambience and street rattles.
