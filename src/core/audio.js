@@ -31,9 +31,9 @@
 //     'traffic'   road roar bed (engine rumble + tyre roar + hiss) with slow platoon swells and baked stereo pass-bys (cars and a trolleybus). Ambient: its
 //                 level follows the distance to the roads beside the listener (window.__ctx.L.roadsNear within 110 m: Nevsky loud, a side street 0.4-0.6, a courtyard faint),
 //                 drops at night and fades indoors. With `position` a point source (ref 15, range 400; no pass-bys).
-//     'lake'      the water of the city: soft lapping against the granite quay wall + droplets; ambient, follows the distance to the water (window.__ctx.services.environment.shoreDist:
+//     'lake'      a soft wash near open waterways in summer; ambient, follows the distance to the water (window.__ctx.services.environment.shoreDist:
 //                 full at the parapet) and fades indoors. The reach and the voice depend on the nearest waterway (waterState / WATER_CH): the Neva carries 110 m with a slow big swell,
-//                 the Fontanka 70 m, the Moika / Griboedov / Winter canals 45-55 m, quieter and with small slaps. With `position` a point source (ref 10, range 250). 'river' is an alias.
+//                 the Fontanka 70 m, the Moika / Griboedov / Winter canals 45-55 m. With `position` a point source (ref 10, range 250). 'river' is an alias.
 //     'crowd'     the murmur of a tourist square (Palace Square, Kazan garden, Gostiny Dvor, Alexander Garden, the Palace Embankment ...): far voices, a faint shuffle on the setts;
 //                 ambient, level from window.__ctx.services.wildlife.crowds [{ x, z, r (full level within), f (fade length), l (0..1) }] (published by the wildlife module)   [ambient]
 //     'cafe'      a quiet cafe terrace murmur with an occasional cup clink; ambient, level from the distance to the nearest terrace / cafe pavement (window.__ctx.services.wildlife.cafes
@@ -437,14 +437,6 @@ function plip(sr, r) {                     // a water droplet: rising pure chirp
   burst(x, sr, r, 0, 0.012, 'hp', 2600, 0.7, 0.04, 0.002);
   fadeEdges(x, sr, 0, 0.04); return norm(x, 0.6);
 }
-function lap(sr, r, k) {                   // a small wave slapping the granite wall: soft low thud + a wet wash with a few bubbles
-  const D = 0.55 + 0.1 * k, x = arr(sr, D);
-  const wash = nseg(sr, D, r, ['bp', 620 + 240 * k, 0.6], ['lp', 2000, 0.6]);
-  mixIn(x, wash, sr, 0, 1, (t) => sm(t / 0.05) * Math.exp(-t / (0.14 + 0.04 * k)));
-  thump(x, sr, 0.008, 170 - 20 * k, 80, 0.07, 0.35);
-  for (let j = 0; j < 3; j++) burst(x, sr, r, 0.05 + j * r.range(0.05, 0.12), 0.05, 'bp', r.range(900, 2200), 1.2, 0.12, 0.012);
-  fadeEdges(x, sr, 0.001, 0.08); return norm(x, 0.8);
-}
 function doorOpen(sr, r) {                 // air hiss + slide + soft stop
   const x = arr(sr, 1.6);
   const air = nseg(sr, 0.9, r, ['hp', 1400, 0.7], ['bp', 3800, 0.7]);
@@ -526,7 +518,6 @@ function synthKey(key, sr) {
   if ((m = /^horn(\d)$/.exec(key))) return carHorn(sr, r, +m[1] % 3);
   if ((m = /^car(\d)$/.exec(key))) return carPass(sr, r, +m[1]);
   if ((m = /^plip(\d)$/.exec(key))) return plip(sr, r);
-  if ((m = /^lap(\d)$/.exec(key))) return lap(sr, r, +m[1] % 3);
   if ((m = /^quack(\d)$/.exec(key))) return quack(sr, r, +m[1]);
   if ((m = /^cup(\d)$/.exec(key))) return cupClink(sr, r, +m[1]);
   if ((m = /^chime(\d)$/.exec(key))) return softChime(sr, r, +m[1]);
@@ -1055,17 +1046,19 @@ export function createAudio(options = {}) {
     };
   }
 
-  // ---- lake (= the Fontanka): soft lapping against the granite quay wall: pink wash, low swell, faint hiss, small waves slapping the stone and droplets. Ambient: follows
-  //      waterProx() and fades indoors; positional: a point source (ref 10, range 250).
+  // ---- lake: continuous wash, low swell and faint hiss. Ambient follows the
+  //      shore distance and indoor state. A positional loop uses its own range.
   function buildRiver(I, now) {
     const amb = !I.panner, K = 0.22;      // K: level of the whole bed
+    // The district renders its waterways as ice in winter. Leave that bed idle.
+    if (amb && globalThis.__ctx?.season === 'winter') return;
     const pg = G(amb ? 0 : 1); pg.connect(I.in); I.nodes.push(pg);        // ambient mode: follows the listener's distance to the water
     const m = ac.createChannelMerger(2); m.connect(pg); I.nodes.push(m);
     const wL = band(I, m, now, 'pink', [['bandpass', 560, 0.5]], 0), wR = band(I, m, now, 'pink', [['bandpass', 640, 0.5]], 1);
     const fL = band(I, m, now, 'brown', [['lowpass', 150, 0.5]], 0), fR = band(I, m, now, 'brown', [['lowpass', 170, 0.5]], 1);
     const hL = band(I, m, now, 'white', [['bandpass', 3400, 0.7]], 0), hR = band(I, m, now, 'white', [['bandpass', 3000, 0.7]], 1);
-    const st = { next: now + 0.6, drop: now + 1.2, ns: 0 };
-    I.tick = (t, dt, _d, aud) => {
+    const st = { ns: 0 };
+    I.tick = (t) => {
       const prox = amb ? waterProx() * AMB.out * WS.ch.gain : 1;
       if (amb) set(pg.gain, prox, 0.5, t);
       if (t >= st.ns) {
@@ -1076,11 +1069,6 @@ export function createAudio(options = {}) {
         set(fL.gain, K * (0.02 + 0.012 * s3) * (1 + 0.6 * wd), 0.6, t); set(fR.gain, K * (0.02 + 0.012 * s1) * (1 + 0.6 * wd), 0.6, t);
         set(hL.gain, K * (0.0012 + 0.005 * sw * sw) * (1 - 0.4 * wd), 0.25, t); set(hR.gain, K * (0.0012 + 0.005 * s3 * s3) * (1 - 0.4 * wd), 0.25, t);
       }
-      if (st.next < t - 1) st.next = t + 0.4;
-      if (st.drop < t - 1) st.drop = t + 0.4;
-      if (!aud || (amb && prox < 0.03)) return;
-      while (st.next <= t + LA) { playSrc('lap' + Math.floor(R() * 3), pg, st.next, R.range(0.04, 0.1), R.range(0.92, 1.1)); st.next += R.range(0.7, 2.2); }
-      while (st.drop <= t + LA) { playSrc('plip' + Math.floor(R() * 4), pg, st.drop, R.range(0.012, 0.035), R.range(0.9, 1.15)); st.drop += R.range(0.5, 2.8); }
     };
   }
 
@@ -1202,7 +1190,7 @@ export function createAudio(options = {}) {
   // ------------------------------------------------------------ graph, start, update
   const PREWARM = (() => {
     const k = ['sp0', 'sp1', 'sp2', 'sp3', 'sp4', 'sp5', 'tit0', 'tit1', 'tit2', 'coo0', 'coo1', 'crow0', 'crow1', 'raven0', 'raven1', 'raven2', 'wing0', 'wing1', 'dog0', 'dog1', 'dog2', 'swc', 'wag',
-      ...CARS.map((_, i) => 'car' + i), 'horn0', 'horn1', 'horn2', 'plip0', 'plip1', 'plip2', 'plip3', 'lap0', 'lap1', 'lap2', 'bike', 'bbrake', 'cdoor', 'doorOpen', 'doorClose', 'airRel',
+      ...CARS.map((_, i) => 'car' + i), 'horn0', 'horn1', 'horn2', 'plip0', 'plip1', 'plip2', 'plip3', 'bike', 'bbrake', 'cdoor', 'doorOpen', 'doorClose', 'airRel',
       'gull0', 'gull1', 'gull2', 'quack0', 'quack1', 'quack2', 'cup0', 'cup1', 'cup2', 'cup3', 'cup4', 'cup5', 'chime0', 'chime1'];
     for (const s of ['paved', 'asphalt', 'sand', 'grass']) for (let i = 0; i < 4; i++) k.push('stp_' + s + '_' + i);
     return k;

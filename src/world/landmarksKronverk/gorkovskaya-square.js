@@ -142,6 +142,7 @@ function pedestrianPassage({ ctx, P, M, svc }, winter) {
   const ph = ctx.physics, half = width / 2;
   const granite = M.col('#4e5053'), tread = M.col('#9a9790'), edge = M.col('#c0bab1');
   const liner = M.col('#8a8480'), tile = M.col('#b5aaa0');
+  const ceiling = M.col('#64645e'), seam = M.col('#4e514e');
   const wallBays = [];
   const bay = (u0,v0,u1,v1) => {
     const a=passagePoint(u0,v0), b=passagePoint(u1,v1);
@@ -180,15 +181,21 @@ function pedestrianPassage({ ctx, P, M, svc }, winter) {
   const middle = passagePoint(0,length/2);
   P.box(tread,-half,half,-depth-.17,-depth,flight,length-flight,'b');
   ph.addWalkBox(middle.x,middle.z,width,length-2*flight,axis,-depth,-depth-.17);
-  P.box(liner,-half,half,-.17,-.05,opening,length-opening,'b');
-  ph.addWalkBox(middle.x,middle.z,width,length-2*opening,axis,0,-.17);
+  // The slab overlaps the walls. Its opaque downward face must be present in
+  // the mesh because the street and terrain above are only drawn from outside.
+  P.box(ceiling,-half-.12,half+.12,-.19,-.05,opening,length-opening);
+  ph.addWalkBox(middle.x,middle.z,width,length-2*opening,axis,0,-.19);
   for (const side of [-1,1]) {
     const a = Math.min(side*half,side*(half+.24)), b = Math.max(side*half,side*(half+.24));
     P.box(tile,a,b,-depth-.17,.04,0,length,'b',1.8);
     const wall = passagePoint(side*(half+.12),length/2);
     ph.addBox(wall.x,wall.z,.24,length,axis,-depth-.17,.04);
   }
-  for (let v=opening+1; v<length-opening; v+=3.5) P.box(M.lampGlobe,-.48,.48,-.205,-.175,v-.093,v+.093);
+  for (let v=opening+1; v<length-opening-.13; v+=3.5) {
+    P.box(seam,-half,half,-.195,-.188,v-.02,v+.02);
+    P.box(seam,-.63,.63,-.245,-.19,v-.13,v+.13);
+    P.box(M.lampGlobe,-.53,.53,-.25,-.241,v-.075,v+.075);
+  }
   P.pop();
 
   const parts = [

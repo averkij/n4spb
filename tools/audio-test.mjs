@@ -123,6 +123,28 @@ for (const n of ['crow', 'raven', 'wings', 'dogBark', 'busBrake', 'carDoor', 'do
   }
 }
 {
+  const { environment } = world.services;
+  const savedShoreDist = environment.shoreDist;
+  environment.shoreDist = () => 2;
+  const listener = camera(-2233, 1.52, -2515);
+  for (const season of ['summer', 'winter']) {
+    world.season = season;
+    const riverContext = new MockContext();
+    const riverAudio = createAudio({ context: riverContext, ambience: false });
+    riverAudio.start();
+    riverAudio.loop('lake');
+    for (let i = 0; i < 80; i++) {
+      riverContext.currentTime += 0.1;
+      riverAudio.update(listener, 0.1);
+    }
+    const sources = riverContext.sources;
+    check(sources.every(source => source.loop), `${season} river ambience never schedules impacts or clicks`);
+    check(season === 'summer' ? sources.length > 0 : sources.length === 0, `${season} river ambience follows the open water or ice`);
+  }
+  delete world.season;
+  environment.shoreDist = savedShoreDist;
+}
+{
   const hallContext = new MockContext(), hallAudio = createAudio({ context: hallContext });
   hallAudio.loop('boatHum', { position: { x: -1405, y: -2, z: -393 } });
   hallAudio.start();
