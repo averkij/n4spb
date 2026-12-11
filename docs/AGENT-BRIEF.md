@@ -63,7 +63,7 @@ dimensions. The general flag prohibition continues to apply elsewhere.
   [DRIVING-COLLISIONS.md](DRIVING-COLLISIONS.md), [DESIGN.md](DESIGN.md) `ctx.knock` row). A module that builds such furniture registers it **during its build**, behind `if (ctx.knock)`, through
   `knockInstances` (`world/lib/knock-inst.js`: Dynamic cell meshes + explicit `registerLOD`, never `attach`), keeps its service lists and collider handles, and builds exactly the old single static meshes when `ctx.knock` is missing.
 * Never register anything built by `city/*`, nor continuous runs (quay panels, railings, fences). Panels that hang on a knockable thing (a sign face, a poster, a name band) must be detached meshes that move with it (`{ obj }` parts), not merged world-space geometry.
-* Sounds: only the calm `clank` one-shot (steel struck), never an alarm. Tests: `npm run knock`; `node tools/check.mjs <module>` prints `knock: registered N by kind`.
+* Keep knockable furniture free of construction and metal-strike audio. The live mixer silently accepts the legacy `clank` name. Tests: `npm run knock`; `node tools/audio-test.mjs` verifies audio silence; `node tools/check.mjs <module>` prints `knock: registered N by kind`.
 
 ## Road integrity rules (user request 2026-10-05: they apply to EVERY module and every new area; audits: `docs/ROADS-FIX-PLAN.md`)
 

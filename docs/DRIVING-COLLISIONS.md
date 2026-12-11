@@ -199,7 +199,7 @@ for the three garage masses; a new car needs `spec.mass`, not a retune):
   the knock, they follow a wobble). `{ obj }` parts must be created with `ctx.add` (dynamic root).
 * **Not knockable:** anything built by `city/*` (baked colliders are plain data: a function in a baked collider breaks `encodeBaked`; `tools/check.mjs` fails on it), continuous runs (quay panels, bridge
   railings, fences, balustrades) and furniture on bridge decks / platforms / metro. People nav keeps a baked snapshot of the colliders: a knocked thing's old position stays an obstacle for pedestrians until the next bake.
-* Calm sounds only: a metal thing plays the existing `clank` one-shot (at most one per 0.15 s), never an alarm.
+* Metal knocks can still request the legacy `clank` one-shot (at most one per 0.15 s). The live mixer silently ignores it to keep construction-like strikes out of the street audio.
 
 ### Tuning of the break speeds (measured in the real page)
 
