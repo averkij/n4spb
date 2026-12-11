@@ -51,20 +51,21 @@ try{
   }
   const final=report.runs.at(-1).cases;
   for(const c of final){
-    if(c.name==='clank')assert(c.peak===0&&c.rms===0,'construction remains exactly silent, including repeated maximum-volume calls');
-    else if(c.name!=='carHorn')assert(c.rms>0&&c.peak<.04,'quiet but audible bird output: '+JSON.stringify(c));
+    if(c.name==='clank'||c.name==='magpie')assert(c.peak===0&&c.rms===0,'removed sound remains exactly silent: '+JSON.stringify(c));
+    else if(c.name==='carHorn')assert(c.rms>0,'ordinary car horn remains audible');
+    else assert(c.rms>0&&c.peak<.04,'quiet but audible bird output: '+JSON.stringify(c));
   }
   if(before){
     report.comparison=final.map((c,i)=>{
       const b=report.runs[0].cases[i];assert.equal(c.name,b.name);assert.equal(c.positional,b.positional);
       if(c.name==='carHorn')assert(Math.abs(c.rms-b.rms)<1e-8&&Math.abs(c.peak-b.peak)<1e-8,'non-bird sound output is preserved');
       const ratio=b.rms?c.rms/b.rms:null;
-      if(c.name!=='carHorn'&&c.name!=='clank')assert(ratio>.115&&ratio<.14,'all bird paths reduce by about 18 dB: '+JSON.stringify({name:c.name,positional:c.positional,ratio}));
+      if(c.name!=='carHorn'&&c.name!=='clank'&&c.name!=='magpie')assert(ratio>.115&&ratio<.14,'audible bird paths reduce by about 18 dB: '+JSON.stringify({name:c.name,positional:c.positional,ratio}));
       return {name:c.name,positional:c.positional,rmsRatio:ratio,changeDB:ratio?20*Math.log10(ratio):null};
     });
   }
   report.ok=true;
-  console.log('PASS real PCM: construction silence; quiet ambient, nearby and reverberant birds'+(before?'; unchanged non-bird audio':''));
+  console.log('PASS real PCM: construction and magpie silence; quiet ambient, nearby and reverberant birds'+(before?'; unchanged car horn':''));
 }finally{
   await browser.close();fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,JSON.stringify(report,null,2));
 }
