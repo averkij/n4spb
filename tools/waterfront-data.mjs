@@ -11,6 +11,7 @@ import {CONTEXT as APTEKARSKY_WATER} from '../src/areas/aptekarsky/water-context
 import {CONTEXT as ISLANDS_WATER} from '../src/areas/islands/water-context.js';
 import {RIVERFRONT_SOURCES} from './lib/riverfront-groups.mjs';
 import {rectDistance,hasWaterfront} from './lib/waterfront-selection.mjs';
+import {isExcludedBuilding} from './lib/area-data-corrections.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const source=path.resolve('D:/git2/agi-fun-tests/102_3d_piter/src/world/data');
@@ -31,7 +32,7 @@ for(const row of rows){
 // from the old source's centreline. Gulf scenery is deliberately excluded.
 const extraRings=new Map([...KRONVERK_WATER,...APTEKARSKY_WATER,...ISLANDS_WATER].filter(r=>r.key==='neva'&&r.id!=='gulf-0').map(r=>[r.id,r.ring]));
 const branches=[...extraRings.values()].map(ring=>({id:'r1114249',polys:[{o:ring,h:[]}]}));
-const buildings=[...all.values()],segments=shoreSegments([...sourceData.RIVER,...branches]);
+const buildings=[...all.values()].filter(b=>!isExcludedBuilding(b.id)),segments=shoreSegments([...sourceData.RIVER,...branches]);
 const sourceCommit=execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const dry=process.argv.includes('--dry'), only=process.argv.indexOf('--area');
 for(const row of rows){

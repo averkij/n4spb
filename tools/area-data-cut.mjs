@@ -19,7 +19,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { REGISTRY } from '../src/areas/registry.js';
 import { clipParts, facadeTextOf, partFileText, grow, NOSPLIT } from './strip-data-clip.mjs';
-import { applyAreaDataCorrections } from './lib/area-data-corrections.mjs';
+import { applyAreaDataCorrections, isExcludedBuilding } from './lib/area-data-corrections.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_ORIG = 'D:/git2/agi-fun-tests/102_3d_piter/src/world/data';
@@ -92,6 +92,7 @@ export async function cutArea({ area, orig, margin = 120, waterRing = 600, comma
     if (name === 'OVERLAPS') continue;             // after the buildings
     const hit = name === 'WATER' ? WATER_RECTS : EXTENT_RECTS;
     for (const rec of src) {
+      if (name === 'BUILDINGS' && isExcludedBuilding(rec.id)) continue;
       const loc = locate(name, rec);
       if (!loc) throw new Error('area-data-cut: ' + name + ' record without geometry: ' + JSON.stringify(rec).slice(0, 120));
       let k;

@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { mapData, rectsOfRings } from './area-shape.mjs';
 import { unproj, elementPolys, flat, orient, simplify } from './osm-lib.mjs';
 import { grow, clipParts, readPart, partFileText, facadeTextOf } from './strip-data-clip.mjs';
+import { isExcludedBuilding } from './lib/area-data-corrections.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2), arg = (n, d = null) => { const i = argv.indexOf(n); return i < 0 ? d : argv[i + 1]; };
@@ -100,7 +101,7 @@ const supplements=[];
 const water=argv.includes('--reuse-mapped-water') ? data : await query('water-ring',`[out:json][timeout:180];(nwr["natural"~"^(water|coastline)$"](${boxQL(grow(bb,600))});nwr["waterway"](${boxQL(grow(bb,600))}););out geom;`);
 const all=[...new Map([...data.elements,...water.elements,...supplements.flatMap(s=>s.elements)].map(e=>[e.type+e.id,e])).values()].sort((a,b)=>a.type.localeCompare(b.type)||a.id-b.id);
 const categories={
-  buildings:e=>e.tags?.building||e.tags?.['building:part'],
+  buildings:e=>(e.tags?.building||e.tags?.['building:part'])&&!isExcludedBuilding(e.type[0]+e.id),
   roads:e=>e.tags?.highway,
   street:e=>e.type==='node'&&(e.tags?.highway||e.tags?.amenity||e.tags?.entrance||e.tags?.traffic_calming),
   transit:e=>e.tags?.public_transport||e.tags?.railway==='subway_entrance',

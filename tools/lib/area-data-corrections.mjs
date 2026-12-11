@@ -1,4 +1,9 @@
 // Maintained local scene corrections applied after cutting the source city.
+
+// An unclassified footprint in the Bolshaya Nevka becomes a generic multi-storey
+// building in the game. Keep it out of both local buildings and waterfront scenery.
+export const isExcludedBuilding = (id) => id === 'w1457405774';
+
 // n9307113823 is the real layer=1 fountain of the Small Hermitage Hanging
 // Garden (OSM w67548566). The generic flower top must leave its basin open.
 export function clearHermitageFountainBed(green, fountains) {

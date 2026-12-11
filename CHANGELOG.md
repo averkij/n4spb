@@ -2,6 +2,7 @@
 
 Newest first. One line per version; rules in CLAUDE.md (Versioning).
 
+- **17.13.3** (2026-12-11, patch): Remove a phantom building from the Bolshaya Nevka across four districts
 - **17.13.2** (2026-12-11, patch): Use one shared Gorky monument in both districts
 - **17.13.1** (2026-12-11, patch): Remove percussive river ambience, silence frozen waterways, and correct the Gorkovskaya pavilion and underpass ceiling
 - **17.13.0** (2026-12-11, minor): Model Gorkovskaya square, the Gorky monument and the pedestrian underpass
