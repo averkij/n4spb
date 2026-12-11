@@ -73,7 +73,15 @@ export const GROUPS = { landmarksKamennoostrovsky: [{key:'petrogradskaya-vestibu
   landmarksPetrovskyWest: scopeGroups(G6.GROUPS_LIST),
   landmarksZhdanovka: scopeGroups(G7.GROUPS_LIST), bridges: BRIDGE_GROUPS };
 export function makeAreas() { return [{name:"Кронверкское–Введенский–Петровский · Kronverkskoye–Vvedensky–Petrovsky",x0:-99999,x1:99999,z0:-99999,z1:99999}]; }
-export function makeViews() { const HERO={"x":-2233,"z":-2515,"yaw":0,"pitch":0}; return {HERO,VIEWS:[{key:'Digit1',label:"Кронверкское–Введенский–Петровский",...HERO},{key:'Place.hero',label:'Прогулка',...HERO}]}; }
+export function makeViews({ yawToward }) {
+  // Pavement outside the north entrance of Gorkovskaya metro station.
+  const x = -1823, z = -2677;
+  const HERO = { x, z, yaw: yawToward(x, z, -1818, -2643), pitch: 0 };
+  return { HERO, VIEWS: [
+    { key: 'Digit1', label: 'Метро «Горьковская»', ...HERO },
+    { key: 'Place.hero', label: 'Прогулка', ...HERO },
+  ] };
+}
 export const TEST = {claimed:[],viewKeys:['Digit1','Place.hero'],mustHaveAreas:[]};
 const OWNERS=[['landmarksFortress',G0],['landmarksKronverk',G1],['landmarksVladimir',G2],['landmarksPetroCompletion',G3],['landmarksPetrovskyStadium',G4],['landmarksPetrovskyYacht',G5],['landmarksPetrovskyWest',G6],['landmarksZhdanovka',G7]];
 const collect=(key)=>OWNERS.flatMap(([owner,g])=>(g[key]||[]).map(w=>({...w,owner})));

@@ -9,7 +9,7 @@ export const BAKED_REVISIONS = {
   islands: 'a87acb92243b2b8e5e4a',
   kolomna: 'ad4711cc7dff37c8bad9',
   komendantsky: '59a686e4ae013553e402',
-  kronverk: '669ccde7ede4d6a925c5',
+  kronverk: '8bb57c1ae3724098ceca',
   "morskie-vorota": 'cb159958e64a4259a31f',
   morskoy: 'a18eef466451f667dc1a',
   moskovskaya: 'f39834e160e1d294a7e8',
